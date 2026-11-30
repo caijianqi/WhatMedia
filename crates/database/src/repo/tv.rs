@@ -9,9 +9,7 @@ use whatmedia_core::{Id, Page, Season, Series};
 use crate::db::Db;
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct SeriesSummary {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub id: Id,
     pub title: String,
     pub year: Option<i32>,
@@ -21,9 +19,7 @@ pub struct SeriesSummary {
 
 /// 条目所属的剧。只带详情页够用的三个字段。
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct SeriesRef {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub id: Id,
     pub title: String,
     pub original_title: Option<String>,
@@ -32,22 +28,16 @@ pub struct SeriesRef {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct SeasonSummary {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub id: Id,
     pub number: i32,
     pub episode_count: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct EpisodeSummary {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub id: Id,
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub item_id: Id,
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub series_id: Id,
     pub series_title: String,
     pub season_number: i32,

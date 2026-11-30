@@ -52,14 +52,11 @@ pub struct UserAuthRow {
 
 /// 对外可见的账户视图 —— 去掉了所有密文。
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct UserView {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub id: Id,
     pub username: String,
     pub display_name: Option<String>,
     pub role: String,
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub parent_id: Option<Id>,
     pub max_rating: Option<String>,
     pub disabled: bool,
@@ -414,7 +411,6 @@ pub async fn list_sessions(db: &Db, user_id: Id) -> Result<Vec<SessionRow>> {
 // ─────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, sqlx::FromRow, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct DeviceRow {
     pub id: String,
     pub user_id: String,
@@ -533,7 +529,6 @@ pub async fn delete_device(db: &Db, id: Id) -> Result<bool> {
 // ─────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, sqlx::FromRow, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ApprovalRow {
     pub id: String,
     pub user_id: String,

@@ -3,11 +3,9 @@
 //! - 元数据刮削与审核确认（`scrape`, `scrape-stats`, `review`, `candidates`, `identify`, `lock`）
 //! - 硬件诊断与播放决策模拟（`hardware`, `play`, `resume`, `config`, `migrations`）
 //! - 缓存与流清理维护（`images`, `reap-streams`）
-//! - OpenAPI 契约导出（`openapi`）
 
 pub mod diagnostic;
 pub mod maintenance;
-pub mod openapi;
 pub mod scan;
 pub mod scrape;
 
@@ -169,12 +167,6 @@ pub enum CliCommand {
         #[arg(long)]
         idle_secs: Option<i64>,
     },
-    /// 导出当前系统 OpenAPI 3.0 契约 JSON 文件
-    Openapi {
-        /// 导出文件目标路径（默认 docs/openapi/openapi.json）
-        #[arg(long)]
-        out: Option<PathBuf>,
-    },
 }
 
 /// 执行 CLI 子命令分发。
@@ -273,9 +265,6 @@ pub async fn run_cli(command: CliCommand) -> Result<()> {
         CliCommand::ReapStreams { idle_secs } => {
             let db = open_db(&cfg).await?;
             maintenance::reap_streams_cmd(&db, &cfg, idle_secs).await?;
-        }
-        CliCommand::Openapi { out } => {
-            openapi::openapi_cmd(out)?;
         }
     }
     Ok(())

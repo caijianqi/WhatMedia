@@ -5,7 +5,7 @@ SHELL := /bin/bash
 IMAGE ?= ghcr.io/whatmedia/whatmedia
 TAG   ?= dev
 
-.PHONY: help dev test lint fmt build docker docker-push clean migrations openapi openapi-check desktop-check
+.PHONY: help dev test lint fmt build docker docker-push clean migrations desktop-check
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?# .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?# "}{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -43,15 +43,6 @@ docker-push:    # 打 tag 后推送双架构镜像
 
 migrations:     # 列出迁移文件及执行顺序
 	cargo run -p whatmedia -- migrations
-
-openapi:        # 重新导出契约并刷新前端类型（改了 API 就跑一次）
-	cargo run --features openapi -p whatmedia -- openapi
-	cd client && npm run gen:api
-
-openapi-check:  # CI 门禁：契约与生成物必须和代码同步，不许只改一边
-	cargo run --features openapi -p whatmedia -- openapi
-	cd client && npm run gen:api
-	git diff --exit-code -- docs/openapi/openapi.json client/src/api/schema.d.ts
 
 clean:
 	cargo clean

@@ -19,12 +19,7 @@ pub mod playback;
 pub mod social;
 pub mod storage;
 
-#[cfg(feature = "openapi")]
-pub mod openapi;
-
 use crate::auth::Current;
-#[cfg(feature = "openapi")]
-use crate::playback::AckView;
 use axum::{
     extract::{Path as AxumPath, Query, State},
     http::StatusCode,
@@ -63,7 +58,6 @@ struct RegistryEntry {
 }
 
 #[derive(Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ScanTaskView {
     pub id: Uuid,
     pub library: String,
@@ -298,13 +292,11 @@ impl AppState {
 
 /// 统一错误信封。所有 4xx/5xx 都必须用它，不得裸返回字符串。
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ErrorBody {
     pub error: ErrorDetail,
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ErrorDetail {
     pub code: &'static str,
     pub message: String,
@@ -351,34 +343,11 @@ pub fn error_response(
 // 处理器
 // ─────────────────────────────────────────────────────────────
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/health",
-        responses(
-            (status = 200, description = "健康检查报告。`/healthz` 是同一个处理器的别名，供容器 HEALTHCHECK 使用", body = whatmedia_diagnostics::HealthReport),
-        ),
-        tag = "system"
-    )
-)]
 async fn healthz(State(state): State<AppState>) -> impl IntoResponse {
     let report = whatmedia_diagnostics::collect(env!("CARGO_PKG_VERSION"), state.started_at);
     (StatusCode::OK, Json(report))
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/libraries",
-        responses(
-            (status = 200, description = "媒体库列表", body = Vec<whatmedia_core::Library>),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "media"
-    )
-)]
 async fn list_libraries(State(state): State<AppState>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -391,7 +360,6 @@ async fn list_libraries(State(state): State<AppState>) -> Response {
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CreateLibrary {
     pub name: String,
     pub path: String,
@@ -401,20 +369,6 @@ pub struct CreateLibrary {
     pub storage_provider: Option<String>,
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/libraries",
-        request_body = CreateLibrary,
-        responses(
-            (status = 201, description = "已创建", body = whatmedia_core::Library),
-            (status = 400, description = "目录不存在", body = ErrorBody),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "media"
-    )
-)]
 async fn create_library(
     State(state): State<AppState>,
     Json(body): Json<CreateLibrary>,
@@ -475,28 +429,6 @@ async fn create_library(
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/media",
-        params(
-        ("library_id" = Option<String>, Query, description = "按媒体库过滤"),
-        ("kind" = Option<String>, Query, description = "按类型过滤"),
-        ("year" = Option<i32>, Query, description = "按年份过滤"),
-        ("sort" = Option<String>, Query, description = "added_at | title | year | rating"),
-        ("order" = Option<String>, Query, description = "desc | asc"),
-        ("page" = Option<u32>, Query, description = "从 1 开始"),
-        ("page_size" = Option<u32>, Query, description = "上限 200"),
-        ("aggregate_series" = Option<bool>, Query, description = "是否聚合剧集为单张卡片，默认 true"),
-        ),
-        responses(
-            (status = 200, description = "成功", body = whatmedia_core::Page<whatmedia_database::repo::ItemSummary>),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "media"
-    )
-)]
 async fn list_media(State(state): State<AppState>, Query(mut q): Query<ItemQuery>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -511,27 +443,6 @@ async fn list_media(State(state): State<AppState>, Query(mut q): Query<ItemQuery
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/movies",
-        params(
-        ("library_id" = Option<String>, Query, description = "按媒体库过滤"),
-        ("kind" = Option<String>, Query, description = "按类型过滤"),
-        ("year" = Option<i32>, Query, description = "按年份过滤"),
-        ("sort" = Option<String>, Query, description = "added_at | title | year | rating"),
-        ("order" = Option<String>, Query, description = "desc | asc"),
-        ("page" = Option<u32>, Query, description = "从 1 开始"),
-        ("page_size" = Option<u32>, Query, description = "上限 200"),
-        ),
-        responses(
-            (status = 200, description = "成功", body = whatmedia_core::Page<whatmedia_database::repo::ItemSummary>),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "media"
-    )
-)]
 async fn list_movies(State(state): State<AppState>, Query(q): Query<ItemQuery>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -546,7 +457,6 @@ async fn list_movies(State(state): State<AppState>, Query(q): Query<ItemQuery>) 
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct Paging {
     #[serde(default = "one")]
     pub page: u32,
@@ -561,22 +471,6 @@ fn fifty() -> u32 {
     50
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/series",
-        params(
-        ("page" = Option<u32>, Query),
-        ("page_size" = Option<u32>, Query),
-        ),
-        responses(
-            (status = 200, description = "成功", body = whatmedia_core::Page<whatmedia_database::repo::SeriesSummary>),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "media"
-    )
-)]
 async fn list_series(State(state): State<AppState>, Query(p): Query<Paging>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -593,11 +487,8 @@ async fn list_series(State(state): State<AppState>, Query(p): Query<Paging>) -> 
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct EpisodeParams {
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub series_id: Option<Id>,
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub season_id: Option<Id>,
     #[serde(default = "one")]
     pub page: u32,
@@ -605,24 +496,6 @@ pub struct EpisodeParams {
     pub page_size: u32,
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/episodes",
-        params(
-        ("series_id" = Option<String>, Query, description = "按剧集过滤"),
-        ("season_id" = Option<String>, Query, description = "按季过滤"),
-        ("page" = Option<u32>, Query),
-        ("page_size" = Option<u32>, Query),
-        ),
-        responses(
-            (status = 200, description = "成功", body = whatmedia_core::Page<whatmedia_database::repo::EpisodeSummary>),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "media"
-    )
-)]
 async fn list_episodes(State(state): State<AppState>, Query(p): Query<EpisodeParams>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -640,22 +513,6 @@ async fn list_episodes(State(state): State<AppState>, Query(p): Query<EpisodePar
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/items/{id}",
-        params(
-        ("id" = String, Path, description = "条目 id"),
-        ),
-        responses(
-            (status = 200, description = "成功", body = whatmedia_database::repo::ItemDetail),
-            (status = 404, description = "条目不存在", body = ErrorBody),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "media"
-    )
-)]
 async fn get_item(State(state): State<AppState>, AxumPath(id): AxumPath<Id>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -669,22 +526,6 @@ async fn get_item(State(state): State<AppState>, AxumPath(id): AxumPath<Id>) -> 
 }
 
 /// 删除单个媒体条目及其下属资源。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        delete,
-        path = "/api/v1/items/{id}",
-        params(
-            ("id" = String, Path, description = "条目 id"),
-        ),
-        responses(
-            (status = 200, description = "成功", body = AckView),
-            (status = 404, description = "条目不存在", body = ErrorBody),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "media"
-    )
-)]
 async fn delete_item(
     State(state): State<AppState>,
     Current(principal): Current,
@@ -709,18 +550,6 @@ async fn delete_item(
 }
 
 /// 各类型的条目数。首页的分类 tab 用它决定渲染哪几个 tab。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/media/kinds",
-        responses(
-            (status = 200, description = "成功", body = Vec<whatmedia_database::repo::KindCount>),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "media"
-    )
-)]
 async fn media_kinds(State(state): State<AppState>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -738,7 +567,6 @@ async fn media_kinds(State(state): State<AppState>) -> Response {
 /// 定义才不会漂移（"actor 是演员、其余都是幕后"这条规则写在服务端）。
 /// role 的取值来自 `whatmedia_core::provider::MetadataCredit`，存的是小写。
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CreditsView {
     /// 演员。已按 `sort_order` 排好，前端通常只显示前 12 个。
     pub cast: Vec<whatmedia_database::repo::CreditRow>,
@@ -746,21 +574,6 @@ pub struct CreditsView {
     pub crew: Vec<whatmedia_database::repo::CreditRow>,
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/items/{id}/credits",
-        params(
-        ("id" = String, Path, description = "条目 id"),
-        ),
-        responses(
-            (status = 200, description = "成功", body = CreditsView),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "media"
-    )
-)]
 async fn item_credits(State(state): State<AppState>, AxumPath(id): AxumPath<Id>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -783,21 +596,6 @@ async fn item_credits(State(state): State<AppState>, AxumPath(id): AxumPath<Id>)
 /// **为什么是 `/items/{id}/series` 而不是让前端先猜剧集 id**：
 /// 扫描出来的是"一集一个 `media_item`"，前端手里只有条目 id，
 /// 拿不到 series_id。让服务端反查一次，比让前端拿 `/series` 翻页去比对标题可靠。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/items/{id}/series",
-        params(
-        ("id" = String, Path, description = "条目 id"),
-        ),
-        responses(
-            (status = 200, description = "成功", body = Option<whatmedia_database::repo::SeriesRef>),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "media"
-    )
-)]
 async fn item_series(State(state): State<AppState>, AxumPath(id): AxumPath<Id>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -812,21 +610,6 @@ async fn item_series(State(state): State<AppState>, AxumPath(id): AxumPath<Id>) 
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/series/{id}/seasons",
-        params(
-        ("id" = String, Path, description = "剧集 id"),
-        ),
-        responses(
-            (status = 200, description = "成功", body = Vec<whatmedia_database::repo::SeasonSummary>),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "media"
-    )
-)]
 async fn series_seasons(State(state): State<AppState>, AxumPath(id): AxumPath<Id>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -839,35 +622,12 @@ async fn series_seasons(State(state): State<AppState>, AxumPath(id): AxumPath<Id
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct SearchParams {
     pub q: String,
     #[serde(flatten)]
     pub page: ItemQuery,
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/search",
-        params(
-        ("q" = String, Query, description = "搜索词"),
-        ("library_id" = Option<String>, Query, description = "按媒体库过滤"),
-        ("kind" = Option<String>, Query, description = "按类型过滤"),
-        ("year" = Option<i32>, Query, description = "按年份过滤"),
-        ("sort" = Option<String>, Query, description = "added_at | title | year | rating"),
-        ("order" = Option<String>, Query, description = "desc | asc"),
-        ("page" = Option<u32>, Query, description = "从 1 开始"),
-        ("page_size" = Option<u32>, Query, description = "上限 200"),
-        ),
-        responses(
-            (status = 200, description = "成功", body = whatmedia_core::Page<whatmedia_database::repo::ItemSummary>),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "media"
-    )
-)]
 async fn search(State(state): State<AppState>, Query(p): Query<SearchParams>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -879,23 +639,11 @@ async fn search(State(state): State<AppState>, Query(p): Query<SearchParams>) ->
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/tasks",
-        responses(
-            (status = 200, description = "在途任务", body = Vec<ScanTaskView>),
-        ),
-        tag = "system"
-    )
-)]
 async fn list_tasks(State(state): State<AppState>) -> impl IntoResponse {
     Json(state.scans.list())
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ScanRequest {
     pub path: String,
     pub name: Option<String>,
@@ -910,26 +658,11 @@ fn four() -> usize {
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ScanAccepted {
     pub task_id: Uuid,
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub library_id: Id,
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/scan",
-        request_body = ScanRequest,
-        responses(
-            (status = 202, description = "已受理，异步执行", body = ScanAccepted),
-            (status = 400, description = "路径非法", body = ErrorBody),
-        ),
-        tag = "system"
-    )
-)]
 async fn start_scan(State(state): State<AppState>, Json(body): Json<ScanRequest>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,

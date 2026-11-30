@@ -4,7 +4,6 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 /// 视频采集源配置
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct VodSourceConfig {
     /// 唯一标识，如 "api_lz"
     pub id: String,
@@ -37,7 +36,6 @@ fn default_timeout() -> u64 {
 
 /// 选集信息
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct VodEpisode {
     /// 集数名称，如 "第01集"、"HD国语"、"预告片"
     pub name: String,
@@ -49,7 +47,6 @@ pub struct VodEpisode {
 
 /// 播放线路 (对应具体采集站的一个播放列表)
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct VodRoute {
     /// 采集源 ID
     pub source_id: String,
@@ -63,7 +60,6 @@ pub struct VodRoute {
 
 /// 聚合后的独立影视实体
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct AggregatedVodItem {
     /// 确定性聚合 ID (如 SHA256 派生)
     pub id: String,

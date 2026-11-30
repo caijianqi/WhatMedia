@@ -62,11 +62,6 @@ sqlx = { version = "0.9", default-features = false, features = [
 ] }
 
 # ── 文本处理 ────────────────────────────────────────────
-# ── OpenAPI（P4-2）────────────────────────────────────────
-# 只在 `openapi` feature 下启用：core 必须保持零依赖，
-# 不能让"生成契约"这件事给所有下游加上一个编译期依赖。
-utoipa = { version = "5", features = ["chrono", "uuid"] }
-
 regex = "1"
 roxmltree = "0.21"
 

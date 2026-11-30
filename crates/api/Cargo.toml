@@ -8,19 +8,8 @@ rust-version.workspace = true
 [features]
 # 打开后才编译 utoipa 的 schema/path 标注与 `openapi.rs`。
 # 默认关闭：常规构建不该为此付出编译时间。
-openapi = [
-  "dep:utoipa",
-  "whatmedia-auth/openapi",
-  "whatmedia-core/openapi",
-  "whatmedia-database/openapi",
-  "whatmedia-diagnostics/openapi",
-  "whatmedia-metadata/openapi",
-  "whatmedia-scanner/openapi",
-  "whatmedia-aggregator/openapi",
-]
 
 [dependencies]
-utoipa = { workspace = true, optional = true }
 whatmedia-ai = { workspace = true }
 whatmedia-auth = { workspace = true }
 whatmedia-core = { workspace = true }

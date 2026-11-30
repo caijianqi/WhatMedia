@@ -152,11 +152,8 @@ impl TranscodeRuntime {
 // ─────────────────────────────────────────────────────────────
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct DecideParams {
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub item_id: Option<Id>,
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub file_id: Option<Id>,
     /// 客户端能力指纹：`web` / `tauri-mpv` / `android` / `apple` / `minimal`。
     #[serde(default = "default_client")]
@@ -172,11 +169,8 @@ fn default_client() -> String {
 
 /// 决策结果的可序列化视图。
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct DecideView {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub item_id: Id,
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub file_id: Id,
     pub strategy: PlaybackStrategy,
     pub reason: String,
@@ -186,7 +180,6 @@ pub struct DecideView {
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ReasonView {
     pub code: String,
     pub message: String,
@@ -196,26 +189,6 @@ pub struct ReasonView {
 ///
 /// 只做决策，不产生副作用（不建会话、不启动 ffmpeg）。
 /// 前端拿它做"这个片在这台设备上会怎么播"的预览。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/playback/decide",
-        params(
-        ("item_id" = Option<String>, Query, description = "与 file_id 至少给一个"),
-        ("file_id" = Option<String>, Query),
-        ("client" = Option<String>, Query, description = "web | tauri-mpv | android | apple | minimal"),
-        ("network_kbps" = Option<u32>, Query, description = "实测带宽"),
-        ("start_ms" = Option<i64>, Query, description = "续播起点"),
-        ),
-        responses(
-            (status = 200, description = "决策结果（无副作用）", body = DecideView),
-            (status = 404, description = "条目或文件不存在", body = crate::ErrorBody),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "playback"
-    )
-)]
 pub async fn decide_playback(
     State(state): State<AppState>,
     Query(q): Query<DecideParams>,
@@ -280,11 +253,8 @@ fn decide_view(item_id: Id, file_id: Id, client: &str, d: &PlaybackDecision) -> 
 // ─────────────────────────────────────────────────────────────
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CreateSessionBody {
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub item_id: Option<Id>,
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub file_id: Option<Id>,
     #[serde(default = "default_client")]
     pub client: String,
@@ -295,9 +265,7 @@ pub struct CreateSessionBody {
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct SessionView {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub session_id: Id,
     pub strategy: PlaybackStrategy,
     pub reason: String,
@@ -311,21 +279,6 @@ pub struct SessionView {
     pub audio_index: Option<i32>,
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/playback/sessions",
-        request_body = CreateSessionBody,
-        responses(
-            (status = 200, description = "会话；必要时已顺带启动转码", body = SessionView),
-            (status = 404, description = "条目或文件不存在", body = crate::ErrorBody),
-            (status = 501, description = "需要转码但服务端没有 ffmpeg", body = crate::ErrorBody),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "playback"
-    )
-)]
 pub async fn create_playback_session(
     State(state): State<AppState>,
     Json(body): Json<CreateSessionBody>,
@@ -470,29 +423,11 @@ pub async fn create_playback_session(
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct HeartbeatBody {
     pub position_ms: i64,
     pub duration_ms: Option<i64>,
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/playback/sessions/{id}/heartbeat",
-        params(
-        ("id" = String, Path, description = "会话 id"),
-        ),
-        request_body = Option<HeartbeatBody>,
-        responses(
-            (status = 200, description = "成功", body = AckView),
-            (status = 404, description = "会话不存在", body = crate::ErrorBody),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "playback"
-    )
-)]
 pub async fn session_heartbeat(
     State(state): State<AppState>,
     AxumPath(id): AxumPath<Id>,
@@ -511,22 +446,6 @@ pub async fn session_heartbeat(
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/playback/sessions/{id}/stop",
-        params(
-        ("id" = String, Path, description = "会话 id"),
-        ),
-        request_body = Option<HeartbeatBody>,
-        responses(
-            (status = 200, description = "成功", body = AckView),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "playback"
-    )
-)]
 pub async fn session_stop(
     State(state): State<AppState>,
     AxumPath(id): AxumPath<Id>,
@@ -543,21 +462,6 @@ pub async fn session_stop(
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        delete,
-        path = "/api/v1/playback/sessions/{id}",
-        params(
-            ("id" = String, Path, description = "会话 id"),
-        ),
-        responses(
-            (status = 200, description = "成功", body = AckView),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "playback"
-    )
-)]
 pub async fn session_delete(State(state): State<AppState>, AxumPath(id): AxumPath<Id>) -> Response {
     let sessions = match state.sessions.clone() {
         Some(s) => s,
@@ -570,7 +474,6 @@ pub async fn session_delete(State(state): State<AppState>, AxumPath(id): AxumPat
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ResumeParams {
     #[serde(default = "resume_limit")]
     pub limit: u32,
@@ -580,21 +483,6 @@ fn resume_limit() -> u32 {
     20
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/playback/resume",
-        params(
-        ("limit" = Option<u32>, Query, description = "默认 20"),
-        ),
-        responses(
-            (status = 200, description = "续播点", body = Vec<whatmedia_database::repo::ResumePoint>),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "playback"
-    )
-)]
 pub async fn resume_list(State(state): State<AppState>, Query(q): Query<ResumeParams>) -> Response {
     let sessions = match state.sessions.clone() {
         Some(s) => s,
@@ -611,23 +499,6 @@ pub async fn resume_list(State(state): State<AppState>, Query(q): Query<ResumePa
 // ─────────────────────────────────────────────────────────────
 
 /// `GET /api/v1/stream/{file_id}` —— Direct Play，支持 HTTP Range。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/stream/{id}",
-        params(
-        ("id" = String, Path, description = "文件 id"),
-        ),
-        responses(
-            (status = 200, description = "原始文件，支持 HTTP Range", content_type = "video/*", body = Vec<u8>),
-            (status = 206, description = "Range 区间", content_type = "video/*", body = Vec<u8>),
-            (status = 404, description = "文件不存在", body = crate::ErrorBody),
-            (status = 416, description = "Range 越界", body = crate::ErrorBody),
-        ),
-        tag = "playback"
-    )
-)]
 pub async fn stream_direct(
     State(state): State<AppState>,
     AxumPath(file_id): AxumPath<Id>,
@@ -733,25 +604,6 @@ pub async fn stream_direct(
 }
 
 /// `GET /api/v1/stream/{file_id}/remux` —— remux 流式输出（MPEG-TS）。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/stream/{id}/remux",
-        params(
-        ("id" = String, Path, description = "文件 id"),
-        ("client" = Option<String>, Query),
-        ("start_ms" = Option<i64>, Query),
-        ("network_kbps" = Option<u32>, Query),
-        ),
-        responses(
-            (status = 200, description = "重封装后的流（不重编码）", content_type = "video/*", body = Vec<u8>),
-            (status = 404, description = "文件不存在", body = crate::ErrorBody),
-            (status = 501, description = "服务端没有 ffmpeg", body = crate::ErrorBody),
-        ),
-        tag = "playback"
-    )
-)]
 pub async fn stream_remux(
     State(state): State<AppState>,
     AxumPath(file_id): AxumPath<Id>,
@@ -843,7 +695,6 @@ pub async fn stream_remux(
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct RemuxParams {
     #[serde(default = "default_client")]
     pub client: String,
@@ -990,21 +841,6 @@ async fn start_hls(
 }
 
 /// `GET /api/v1/hls/{job}/master.m3u8`
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/hls/{job}/master.m3u8",
-        params(
-        ("job" = String, Path, description = "转码任务 id"),
-        ),
-        responses(
-            (status = 200, description = "HLS 主播放列表", content_type = "application/vnd.apple.mpegurl", body = String),
-            (status = 404, description = "转码任务不存在", body = crate::ErrorBody),
-        ),
-        tag = "playback"
-    )
-)]
 pub async fn hls_master(State(state): State<AppState>, AxumPath(job): AxumPath<Id>) -> Response {
     let Some(h) = state.transcode.streams.get(job) else {
         return error_response(StatusCode::NOT_FOUND, "NOT_FOUND", "HLS 任务不存在或已结束");
@@ -1037,22 +873,6 @@ pub async fn hls_master(State(state): State<AppState>, AxumPath(job): AxumPath<I
 }
 
 /// `GET /api/v1/hls/{job}/index.m3u8` 与分片。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/hls/{job}/{name}",
-        params(
-        ("job" = String, Path, description = "转码任务 id"),
-        ("name" = String, Path, description = "分片文件名"),
-        ),
-        responses(
-            (status = 200, description = "分片或媒体播放列表", content_type = "video/mp2t", body = Vec<u8>),
-            (status = 404, description = "分片不存在", body = crate::ErrorBody),
-        ),
-        tag = "playback"
-    )
-)]
 pub async fn hls_file(
     State(state): State<AppState>,
     AxumPath((job, name)): AxumPath<(Id, String)>,
@@ -1115,21 +935,6 @@ pub async fn hls_file(
 }
 
 /// `POST /api/v1/hls/{job}/stop` —— 停止并清理。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/hls/{job}/stop",
-        params(
-        ("job" = String, Path, description = "转码任务 id"),
-        ),
-        responses(
-            (status = 200, description = "成功", body = AckView),
-            (status = 404, description = "任务不存在", body = crate::ErrorBody),
-        ),
-        tag = "playback"
-    )
-)]
 pub async fn hls_stop(State(state): State<AppState>, AxumPath(job): AxumPath<Id>) -> Response {
     let Some(h) = state.transcode.streams.stop(job) else {
         return error_response(StatusCode::NOT_FOUND, "NOT_FOUND", "HLS 任务不存在");
@@ -1141,18 +946,6 @@ pub async fn hls_stop(State(state): State<AppState>, AxumPath(job): AxumPath<Id>
     Json(serde_json::json!({ "ok": true, "job": h.job_id })).into_response()
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/playback/streams",
-        responses(
-            (status = 200, description = "在途流式输出", body = Vec<whatmedia_database::repo::StreamSession>),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "playback"
-    )
-)]
 pub async fn list_streams(State(state): State<AppState>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -1176,7 +969,6 @@ pub async fn list_streams(State(state): State<AppState>) -> Response {
 /// 心跳 / 停止这类端点没有数据要回，但**必须回一个 body** ——
 /// `fetch` 对空响应体的 204 与 200 处理不一样，前端容易写错。
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct AckView {
     pub ok: bool,
 }
@@ -1186,7 +978,6 @@ pub struct AckView {
 /// `profiles` 是各加速后端的自述（VAAPI / NVENC / QSV / RKMPP / ...），
 /// 没有 ffmpeg 时为空数组 —— 这时服务端只能 Direct Play + Remux。
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct HardwareProfileView {
     pub ffmpeg: Option<String>,
     pub profiles: Vec<HardwareProfile>,
@@ -1199,17 +990,6 @@ pub struct HardwareProfileView {
     pub streams: usize,
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/hardware/profile",
-        responses(
-            (status = 200, description = "硬件与转码能力", body = HardwareProfileView),
-        ),
-        tag = "playback"
-    )
-)]
 pub async fn hardware_profile(State(state): State<AppState>) -> Response {
     Json(HardwareProfileView {
         ffmpeg: state.transcode.ffmpeg.as_ref().map(|f| f.bin().to_string()),

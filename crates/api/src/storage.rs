@@ -23,7 +23,6 @@ use whatmedia_storage::{WebDavAuth, WebDavConfig, WebDavStorage};
 use crate::{bad_request, internal, not_found, AppState};
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CreateStorageRequest {
     pub name: String,
     /// 存储驱动类型：'webdav' | 'local' | 'alist'
@@ -43,7 +42,6 @@ pub struct CreateStorageRequest {
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct UpdateStorageRequest {
     pub name: Option<String>,
     pub endpoint: Option<String>,
@@ -56,7 +54,6 @@ pub struct UpdateStorageRequest {
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct TestStorageRequest {
     pub driver: String,
     pub endpoint: String,
@@ -69,7 +66,6 @@ pub struct TestStorageRequest {
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct TestStorageResponse {
     pub ok: bool,
     pub message: String,

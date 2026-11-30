@@ -345,7 +345,6 @@ pub async fn kind_counts(db: &Db) -> Result<Vec<KindCount>> {
 
 /// 一个类型有多少条目。
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct KindCount {
     pub kind: MediaKind,
     pub count: i64,
@@ -534,7 +533,6 @@ fn apply_filters(b: &mut QueryBuilder<sqlx::Sqlite>, q: &ItemQuery) {
 
 /// 详情：item + 所有版本 + 每个版本的文件 + 每个文件的流。
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ItemDetail {
     #[serde(flatten)]
     pub item: ItemSummary,
@@ -546,9 +544,7 @@ pub struct ItemDetail {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct VersionWithFiles {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub id: Id,
     pub name: String,
     pub source: Option<String>,
@@ -559,9 +555,7 @@ pub struct VersionWithFiles {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct FileWithStreams {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub id: Id,
     pub path: String,
     pub storage_provider: String,

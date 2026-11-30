@@ -69,7 +69,6 @@ impl Outcome {
 }
 
 #[derive(Debug, Clone, Copy, Default, serde::Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ScrapeStats {
     pub matched: u64,
     pub review: u64,
@@ -772,7 +771,6 @@ impl Cancel {
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CandidateView {
     pub provider: String,
     pub provider_id: String,

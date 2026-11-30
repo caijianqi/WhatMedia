@@ -32,7 +32,6 @@ use crate::{error_response, AppState};
 // ─────────────────────────────────────────────────────────────
 
 #[derive(Debug, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct LiveSourceView {
     pub id: String,
     pub name: String,
@@ -46,7 +45,6 @@ pub struct LiveSourceView {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct LiveChannelView {
     pub id: String,
     pub number: Option<i64>,
@@ -62,7 +60,6 @@ pub struct LiveChannelView {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct LivePlayView {
     pub job_id: String,
     /// master 播放列表，直接喂 hls.js (或代理地址)
@@ -76,14 +73,12 @@ pub struct LivePlayView {
 }
 
 #[derive(Debug, Deserialize, Default)]
-#[cfg_attr(feature = "openapi", derive(utoipa::IntoParams))]
 pub struct LivePlayQuery {
     pub client: Option<String>,
     pub direct: Option<bool>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CreateSourceRequest {
     pub name: String,
     /// 'm3u' | 'xmltv' | 'hdhomerun' | 'dvb'
@@ -93,14 +88,12 @@ pub struct CreateSourceRequest {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct SyncReply {
     pub source_id: String,
     pub channels: usize,
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct AckView {
     pub ok: bool,
 }
@@ -191,18 +184,6 @@ const LIVE_FIRST_SEGMENT_TIMEOUT: Duration = Duration::from_secs(15);
 // ─────────────────────────────────────────────────────────────
 
 /// `GET /api/v1/live/sources`
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/live/sources",
-        responses(
-            (status = 200, description = "直播源列表", body = Vec<LiveSourceView>),
-            (status = 503, description = "数据库不可用", body = crate::ErrorBody),
-        ),
-        tag = "live"
-    )
-)]
 pub async fn list_sources(State(state): State<AppState>) -> Response {
     let Some(db) = state.db.clone() else {
         return error_response(
@@ -234,19 +215,6 @@ pub async fn list_sources(State(state): State<AppState>) -> Response {
 }
 
 /// `POST /api/v1/live/sources`
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/live/sources",
-        request_body = CreateSourceRequest,
-        responses(
-            (status = 200, description = "已创建", body = LiveSourceView),
-            (status = 400, description = "参数不合法", body = crate::ErrorBody),
-        ),
-        tag = "live"
-    )
-)]
 pub async fn create_source(
     State(state): State<AppState>,
     Json(req): Json<CreateSourceRequest>,
@@ -362,19 +330,6 @@ pub async fn create_source(
 }
 
 /// `DELETE /api/v1/live/sources/{id}`
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        delete,
-        path = "/api/v1/live/sources/{id}",
-        params(("id" = String, Path, description = "直播源 id")),
-        responses(
-            (status = 200, description = "已删除", body = AckView),
-            (status = 404, description = "不存在", body = crate::ErrorBody),
-        ),
-        tag = "live"
-    )
-)]
 pub async fn delete_source(State(state): State<AppState>, AxumPath(id): AxumPath<Id>) -> Response {
     let Some(db) = state.db.clone() else {
         return error_response(
@@ -433,20 +388,6 @@ pub async fn sync_source_internal(db: &whatmedia_database::Db, id: Id) -> anyhow
 }
 
 /// `POST /api/v1/live/sources/{id}/sync` —— 拉取订阅并替换频道。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/live/sources/{id}/sync",
-        params(("id" = String, Path, description = "直播源 id")),
-        responses(
-            (status = 200, description = "同步完成", body = SyncReply),
-            (status = 404, description = "源不存在", body = crate::ErrorBody),
-            (status = 502, description = "订阅下载失败或格式不对", body = crate::ErrorBody),
-        ),
-        tag = "live"
-    )
-)]
 pub async fn sync_source(State(state): State<AppState>, AxumPath(id): AxumPath<Id>) -> Response {
     let Some(db) = state.db.clone() else {
         return error_response(
@@ -480,19 +421,6 @@ pub async fn sync_source(State(state): State<AppState>, AxumPath(id): AxumPath<I
 }
 
 /// `POST /api/v1/live/sources/{id}/probe` —— 后台重新探测该源下的所有频道可用性并过滤死链。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/live/sources/{id}/probe",
-        params(("id" = String, Path, description = "直播源 id")),
-        responses(
-            (status = 200, description = "探测任务已下发", body = AckView),
-            (status = 404, description = "源不存在", body = crate::ErrorBody),
-        ),
-        tag = "live"
-    )
-)]
 pub async fn probe_source(State(state): State<AppState>, AxumPath(id): AxumPath<Id>) -> Response {
     let Some(db) = state.db.clone() else {
         return error_response(
@@ -695,18 +623,6 @@ async fn fetch_text(url: &str) -> anyhow::Result<String> {
 }
 
 /// `GET /api/v1/live/channels`
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/live/channels",
-        responses(
-            (status = 200, description = "频道列表", body = Vec<LiveChannelView>),
-            (status = 503, description = "数据库不可用", body = crate::ErrorBody),
-        ),
-        tag = "live"
-    )
-)]
 pub async fn list_channels(State(state): State<AppState>) -> Response {
     let Some(db) = state.db.clone() else {
         return error_response(
@@ -754,23 +670,6 @@ pub async fn list_channels(State(state): State<AppState>) -> Response {
 /// `POST /api/v1/live/channels/{id}/play`
 ///
 /// 同一频道被多人点播时**复用同一个 ffmpeg**：引用计数 +1 就返回同一个 job。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/live/channels/{id}/play",
-        params(
-            ("id" = String, Path, description = "频道 id"),
-            LivePlayQuery,
-        ),
-        responses(
-            (status = 200, description = "已在拉流", body = LivePlayView),
-            (status = 404, description = "频道不存在", body = crate::ErrorBody),
-            (status = 503, description = "ffmpeg 不可用或起不来", body = crate::ErrorBody),
-        ),
-        tag = "live"
-    )
-)]
 pub async fn play_channel(
     State(state): State<AppState>,
     AxumPath(id): AxumPath<Id>,
@@ -1010,18 +909,6 @@ pub async fn play_channel(
 /// `POST /api/v1/live/channels/{id}/stop`
 ///
 /// 引用计数减一；**归零才停进程**。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/live/channels/{id}/stop",
-        params(("id" = String, Path, description = "频道 id")),
-        responses(
-            (status = 200, description = "已释放", body = AckView),
-        ),
-        tag = "live"
-    )
-)]
 pub async fn stop_channel(State(state): State<AppState>, AxumPath(id): AxumPath<Id>) -> Response {
     let Some(h) = state.live.get(id) else {
         // 没在拉也当成功：客户端关掉播放器时调一次，幂等比精确更重要。

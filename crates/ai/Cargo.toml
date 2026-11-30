@@ -7,7 +7,6 @@ rust-version.workspace = true
 
 [features]
 # 与 api crate 同口径：默认不付 utoipa 的编译代价。
-openapi = ["dep:utoipa", "whatmedia-core/openapi"]
 
 # 依赖守卫（见 tests/no_direct_access.rs）：
 # 这里**不允许**出现 whatmedia-database / whatmedia-scanner / whatmedia-transcoder。
@@ -16,7 +15,6 @@ openapi = ["dep:utoipa", "whatmedia-core/openapi"]
 [dependencies]
 whatmedia-core = { workspace = true }
 whatmedia-config = { workspace = true }
-utoipa = { workspace = true, optional = true }
 async-trait = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

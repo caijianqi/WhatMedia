@@ -6,11 +6,9 @@ edition.workspace = true
 rust-version.workspace = true
 
 [features]
-openapi = ["dep:utoipa", "whatmedia-core/openapi"]
 
 [dependencies]
 whatmedia-core = { workspace = true }
-utoipa = { workspace = true, optional = true }
 anyhow = { workspace = true }
 async-trait = { workspace = true }
 chrono = { workspace = true }

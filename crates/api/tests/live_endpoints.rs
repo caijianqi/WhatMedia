@@ -469,24 +469,3 @@ async fn unverified_channel_cannot_be_played() {
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
     assert_eq!(r.json()["error"]["code"], "CHANNEL_NOT_VERIFIED");
 }
-
-// 这条依赖 `openapi` feature；不开 feature 的 `cargo test` 会连符号都没有，
-// 所以整条测试都 gate 掉，而不是让它编译失败。
-#[cfg(feature = "openapi")]
-#[tokio::test]
-async fn live_endpoints_are_in_the_openapi_contract() {
-    // 契约覆盖守卫只查 lib.rs 里注册的路由；这里补一条端到端的确认：
-    // 直播的路径真的在生成的文档里（前端类型是从它生成的）。
-    let json = whatmedia_api::openapi::openapi_json();
-    for p in [
-        "/api/v1/live/sources",
-        "/api/v1/live/sources/{id}",
-        "/api/v1/live/sources/{id}/sync",
-        "/api/v1/live/sources/{id}/probe",
-        "/api/v1/live/channels",
-        "/api/v1/live/channels/{id}/play",
-        "/api/v1/live/channels/{id}/stop",
-    ] {
-        assert!(json.contains(&format!("\"{p}\"")), "契约里缺少 {p}");
-    }
-}

@@ -79,7 +79,6 @@ use whatmedia_core::{Id, MediaKind, Page};
 
 /// 排序方向。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum SortOrder {
     #[default]
@@ -99,7 +98,6 @@ impl SortOrder {
 
 /// 允许的排序维度。同样是白名单，杜绝 SQL 注入。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum ItemSort {
     #[default]
@@ -122,9 +120,7 @@ impl ItemSort {
 
 /// 列表查询参数。分页 / 排序 / 过滤的统一入口。
 #[derive(Debug, Clone, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ItemQuery {
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub library_id: Option<Id>,
     pub kind: Option<MediaKind>,
     #[serde(default, deserialize_with = "deserialize_opt_i32_lenient")]
@@ -393,9 +389,7 @@ impl ItemQuery {
 
 /// 列表项视图：海报墙只需要这些字段，不该把 overview 也拉出来。
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ItemSummary {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub id: Id,
     pub kind: MediaKind,
     pub title: String,

@@ -9,6 +9,7 @@ pub mod model;
 pub mod normalizer;
 pub mod parser;
 pub mod provider;
+pub mod resolver;
 
 pub use circuit_breaker::{CircuitBreaker, CircuitState};
 pub use engine::{AggregatorEngine, SourceSearchResult};
@@ -18,3 +19,7 @@ pub use model::{
 pub use normalizer::{cluster_items, string_similarity, ClusterInput, TitleNormalizer};
 pub use parser::{parse_episodes, parse_routes};
 pub use provider::{MacCmsProvider, VodProvider};
+pub use resolver::{
+    extract_stream_url_from_html, is_direct_media_url, is_share_page_url, resolve_playable_url,
+    resolve_route_episodes, route_priority,
+};

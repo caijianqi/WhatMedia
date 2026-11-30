@@ -326,23 +326,18 @@ fn db_or_503(state: &AppState) -> Result<whatmedia_database::Db, Box<Response>> 
 // ─────────────────────────────────────────────────────────────
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct LoginResult {
     /// 会话票据。**只在这一次响应里出现**：服务端存的是它的 SHA-256。
     pub token: String,
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub session_id: Id,
     pub expires_at: String,
     pub user: UserOut,
     /// 儿童账户的设备等待审批时非空。
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub approval_id: Option<Id>,
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct UserOut {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub id: Id,
     pub username: String,
     pub display_name: Option<String>,
@@ -365,7 +360,6 @@ impl UserOut {
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct LoginInput {
     pub username: String,
     pub password: String,
@@ -377,7 +371,6 @@ pub struct LoginInput {
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct BootstrapInput {
     pub username: String,
     pub password: String,
@@ -385,7 +378,6 @@ pub struct BootstrapInput {
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CreateUserInput {
     pub username: String,
     pub password: String,
@@ -394,7 +386,6 @@ pub struct CreateUserInput {
     #[serde(default = "default_role")]
     pub role: String,
     pub max_rating: Option<String>,
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub parent_id: Option<Id>,
 }
 
@@ -403,33 +394,28 @@ fn default_role() -> String {
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct UpdateUserInput {
     pub display_name: Option<String>,
     pub password: Option<String>,
     pub role: Option<String>,
     pub max_rating: Option<String>,
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub parent_id: Option<Id>,
     pub disabled: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct DecideInput {
     pub approved: bool,
     pub note: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct SignedUrlInput {
     /// 需要签名的路径，必须是 `/api/v1/stream/...` 或 `/api/v1/hls/...`。
     pub resource: String,
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct SignedUrlOut {
     pub url: String,
     pub expires_at: String,
@@ -443,21 +429,6 @@ pub struct SignedUrlOut {
 ///
 /// 这条规则保护的是"谁是这个服务器的所有者"：只在零用户状态下开放，
 /// 一旦有人占了坑，后面的人必须被邀请。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/auth/bootstrap",
-        request_body = BootstrapInput,
-        responses(
-            (status = 201, description = "管理员已创建"),
-            (status = 400, description = "口令不合策略", body = ErrorBody),
-            (status = 403, description = "库里已有账户，首次安装通道已关闭", body = ErrorBody),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "auth"
-    )
-)]
 pub async fn bootstrap(
     State(state): State<AppState>,
     Json(body): Json<BootstrapInput>,
@@ -545,22 +516,6 @@ impl LoginRateLimiter {
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/auth/login",
-        request_body = LoginInput,
-        responses(
-            (status = 200, description = "登录成功", body = LoginResult),
-            (status = 401, description = "用户名或口令不对", body = ErrorBody),
-            (status = 403, description = "账户已停用 / 设备等待家长批准", body = ErrorBody),
-            (status = 429, description = "连续失败过多，账户已临时锁定", body = ErrorBody),
-            (status = 503, description = "数据库未就绪", body = ErrorBody),
-        ),
-        tag = "auth"
-    )
-)]
 pub async fn login(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,
@@ -810,19 +765,6 @@ fn device_kind(body: &LoginInput) -> &str {
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/auth/logout",
-        responses(
-            (status = 200, description = "当前会话已吊销"),
-            (status = 401, description = "未认证", body = ErrorBody),
-            (status = 404, description = "会话不存在", body = ErrorBody),
-        ),
-        tag = "auth"
-    )
-)]
 pub async fn logout(State(state): State<AppState>, Current(p): Current) -> Response {
     let db = match db_or_503(&state) {
         Ok(d) => d,
@@ -843,18 +785,6 @@ pub async fn logout(State(state): State<AppState>, Current(p): Current) -> Respo
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/auth/logout-all",
-        responses(
-            (status = 200, description = "该账户的全部会话已吊销"),
-            (status = 401, description = "未认证", body = ErrorBody),
-        ),
-        tag = "auth"
-    )
-)]
 pub async fn logout_all(State(state): State<AppState>, Current(p): Current) -> Response {
     let db = match db_or_503(&state) {
         Ok(d) => d,
@@ -869,18 +799,6 @@ pub async fn logout_all(State(state): State<AppState>, Current(p): Current) -> R
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/auth/me",
-        responses(
-            (status = 200, description = "当前身份", body = UserOut),
-            (status = 401, description = "未认证", body = ErrorBody),
-        ),
-        tag = "auth"
-    )
-)]
 pub async fn me(Current(p): Current) -> impl IntoResponse {
     Json(UserOut {
         id: p.user_id,
@@ -897,19 +815,6 @@ pub async fn me(Current(p): Current) -> impl IntoResponse {
 // 端点：账户管理
 // ─────────────────────────────────────────────────────────────
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/auth/users",
-        responses(
-            (status = 200, description = "账户清单（不含任何密文）", body = Vec<UserOut>),
-            (status = 401, description = "未认证", body = ErrorBody),
-            (status = 403, description = "仅管理员", body = ErrorBody),
-        ),
-        tag = "auth"
-    )
-)]
 pub async fn list_accounts(State(state): State<AppState>, Current(p): Current) -> Response {
     if let Err(r) = guard(&p, Ability::ManageUsers) {
         return *r;
@@ -931,21 +836,6 @@ pub async fn list_accounts(State(state): State<AppState>, Current(p): Current) -
     Json(out).into_response()
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/auth/users",
-        request_body = CreateUserInput,
-        responses(
-            (status = 201, description = "已创建"),
-            (status = 400, description = "角色未知或口令不合策略", body = ErrorBody),
-            (status = 401, description = "未认证", body = ErrorBody),
-            (status = 403, description = "仅管理员", body = ErrorBody),
-        ),
-        tag = "auth"
-    )
-)]
 pub async fn create_account(
     State(state): State<AppState>,
     Current(p): Current,
@@ -997,22 +887,6 @@ pub async fn create_account(
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        patch,
-        path = "/api/v1/auth/users/{id}",
-        params(("id" = String, Path, description = "账户 id")),
-        request_body = UpdateUserInput,
-        responses(
-            (status = 200, description = "已更新"),
-            (status = 400, description = "参数非法（例如停用自己）", body = ErrorBody),
-            (status = 401, description = "未认证", body = ErrorBody),
-            (status = 403, description = "仅管理员", body = ErrorBody),
-        ),
-        tag = "auth"
-    )
-)]
 pub async fn update_account(
     State(state): State<AppState>,
     Current(p): Current,
@@ -1076,22 +950,6 @@ pub async fn update_account(
     Json(serde_json::json!({"status": "ok"})).into_response()
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        delete,
-        path = "/api/v1/auth/users/{id}",
-        params(("id" = String, Path, description = "账户 id")),
-        responses(
-            (status = 200, description = "已删除（会话与设备级联）"),
-            (status = 400, description = "不能删除自己", body = ErrorBody),
-            (status = 401, description = "未认证", body = ErrorBody),
-            (status = 403, description = "仅管理员", body = ErrorBody),
-            (status = 404, description = "账户不存在", body = ErrorBody),
-        ),
-        tag = "auth"
-    )
-)]
 pub async fn delete_account(
     State(state): State<AppState>,
     Current(p): Current,
@@ -1119,18 +977,6 @@ pub async fn delete_account(
 // ─────────────────────────────────────────────────────────────
 
 /// 当前账户的设备清单 + 在线会话。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/auth/devices",
-        responses(
-            (status = 200, description = "自己的设备与在线会话（不含 token_hash）"),
-            (status = 401, description = "未认证", body = ErrorBody),
-        ),
-        tag = "auth"
-    )
-)]
 pub async fn list_devices(State(state): State<AppState>, Current(p): Current) -> Response {
     let db = match db_or_503(&state) {
         Ok(d) => d,
@@ -1159,20 +1005,6 @@ pub async fn list_devices(State(state): State<AppState>, Current(p): Current) ->
     Json(serde_json::json!({ "devices": devices, "sessions": sessions })).into_response()
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        delete,
-        path = "/api/v1/auth/devices/{id}",
-        params(("id" = String, Path, description = "设备 id")),
-        responses(
-            (status = 200, description = "设备已移除"),
-            (status = 401, description = "未认证", body = ErrorBody),
-            (status = 404, description = "设备不存在或不属于当前账户", body = ErrorBody),
-        ),
-        tag = "auth"
-    )
-)]
 pub async fn revoke_device(
     State(state): State<AppState>,
     Current(p): Current,
@@ -1198,19 +1030,6 @@ pub async fn revoke_device(
 
 /// 待处理的儿童请求。**任何成人都能看到全部**：只有一位家长的
 /// 家庭里不能因为"这不是我的孩子"就永远没人批得动。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/auth/approvals",
-        responses(
-            (status = 200, description = "待处理的儿童请求", body = Vec<whatmedia_database::repo::ApprovalRow>),
-            (status = 401, description = "未认证", body = ErrorBody),
-            (status = 403, description = "仅成人", body = ErrorBody),
-        ),
-        tag = "auth"
-    )
-)]
 pub async fn list_approvals(State(state): State<AppState>, Current(p): Current) -> Response {
     if let Err(r) = guard(&p, Ability::ApproveRequests) {
         return *r;
@@ -1225,23 +1044,6 @@ pub async fn list_approvals(State(state): State<AppState>, Current(p): Current) 
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/auth/approvals/{id}",
-        params(("id" = String, Path, description = "审批请求 id")),
-        request_body = DecideInput,
-        responses(
-            (status = 200, description = "已审批；批准时连带放行设备"),
-            (status = 400, description = "该请求已被处理", body = ErrorBody),
-            (status = 401, description = "未认证", body = ErrorBody),
-            (status = 403, description = "仅成人", body = ErrorBody),
-            (status = 404, description = "请求不存在", body = ErrorBody),
-        ),
-        tag = "auth"
-    )
-)]
 pub async fn decide(
     State(state): State<AppState>,
     Current(p): Current,
@@ -1302,20 +1104,6 @@ pub async fn decide(
 ///   · 派生钥匙（按 job scope）
 ///   · 数小时过期
 ///   · 只能开这一个 job 目录
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/auth/signed-url",
-        request_body = SignedUrlInput,
-        responses(
-            (status = 200, description = "带 exp/sig 的短命 URL", body = SignedUrlOut),
-            (status = 400, description = "资源不是播放路径", body = ErrorBody),
-            (status = 401, description = "未认证", body = ErrorBody),
-        ),
-        tag = "auth"
-    )
-)]
 pub async fn signed_url(
     State(state): State<AppState>,
     Current(_p): Current,

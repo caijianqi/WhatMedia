@@ -11,7 +11,6 @@ use whatmedia_core::Id;
 // ───────────────── 源 ─────────────────
 
 #[derive(Debug, Clone, sqlx::FromRow, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct LiveSourceRow {
     pub id: String,
     pub name: String,
@@ -96,7 +95,6 @@ pub async fn set_source_sync_result(db: &crate::Db, id: Id, error: Option<&str>)
 // ───────────────── 频道 ─────────────────
 
 #[derive(Debug, Clone, sqlx::FromRow, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct LiveChannelRow {
     pub id: String,
     pub source_id: String,
@@ -306,7 +304,6 @@ pub async fn upcoming_programs(
 }
 
 #[derive(Debug, Clone, sqlx::FromRow, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ProgramRow {
     pub id: String,
     pub channel_id: String,

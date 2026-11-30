@@ -151,7 +151,6 @@ pub async fn stats(db: &Db) -> Result<CacheStats> {
 }
 
 #[derive(Debug, Clone, Copy, Default, serde::Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CacheStats {
     pub entries: u64,
     pub bytes: u64,
@@ -208,7 +207,6 @@ pub async fn bind(db: &Db, req: &ImageBind<'_>) -> Result<()> {
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ItemImage {
     pub kind: String,
     pub url: Option<String>,

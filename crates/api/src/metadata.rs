@@ -32,7 +32,6 @@ pub struct ScrapeRegistry {
 }
 
 #[derive(Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ScrapeRunView {
     pub id: Uuid,
     pub library_id: Option<String>,
@@ -75,11 +74,8 @@ impl ScrapeRegistry {
 // ─────────────────────────────────────────────────────────────
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ScrapeRequest {
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub library_id: Option<Id>,
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub item_id: Option<Id>,
     /// 只重跑失败项。
     #[serde(default)]
@@ -90,21 +86,18 @@ pub struct ScrapeRequest {
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ScrapeAccepted {
     pub run_id: Uuid,
     pub queued: u64,
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct IdentifyRequest {
     pub provider: String,
     pub provider_id: String,
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct LockRequest {
     /// 要锁定或解锁的字段名。
     pub fields: Vec<String>,
@@ -117,7 +110,6 @@ fn default_true() -> bool {
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct LockResult {
     pub locked_fields: Vec<String>,
     /// 被拒绝的字段名（不在白名单里）。UI 应当提示用户。
@@ -125,18 +117,14 @@ pub struct LockResult {
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CandidatesQuery {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub item_id: Id,
     pub title: Option<String>,
     pub year: Option<i32>,
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct StatsQuery {
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub library_id: Option<Id>,
 }
 
@@ -147,19 +135,6 @@ pub struct StatsQuery {
 /// 启动一轮刮削。
 ///
 /// 1,000 部片要跑几十分钟，绝不能让 HTTP 请求挂在那儿等。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/scrape",
-        request_body = ScrapeRequest,
-        responses(
-            (status = 202, description = "已受理", body = ScrapeAccepted),
-            (status = 501, description = "未配置元数据 Provider", body = crate::ErrorBody),
-        ),
-        tag = "metadata"
-    )
-)]
 pub async fn start_scrape(
     State(state): State<AppState>,
     Json(body): Json<ScrapeRequest>,
@@ -289,36 +264,10 @@ pub async fn start_scrape(
         .into_response()
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/scrape/runs",
-        responses(
-            (status = 200, description = "成功", body = Vec<ScrapeRunView>),
-        ),
-        tag = "metadata"
-    )
-)]
 pub async fn scrape_runs(State(state): State<AppState>) -> Response {
     Json(state.scrapes.list()).into_response()
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/scrape/stats",
-        params(
-        ("library_id" = Option<String>, Query, description = "不传则统计全部"),
-        ),
-        responses(
-            (status = 200, description = "成功", body = whatmedia_database::repo::JobStats),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "metadata"
-    )
-)]
 pub async fn scrape_stats(State(state): State<AppState>, Query(q): Query<StatsQuery>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -331,21 +280,6 @@ pub async fn scrape_stats(State(state): State<AppState>, Query(q): Query<StatsQu
 }
 
 /// 待人工确认列表。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/metadata/review",
-        params(
-        ("library_id" = Option<String>, Query),
-        ),
-        responses(
-            (status = 200, description = "待人工确认", body = Vec<ReviewItem>),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "metadata"
-    )
-)]
 pub async fn review_queue(State(state): State<AppState>, Query(q): Query<StatsQuery>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -370,9 +304,7 @@ pub async fn review_queue(State(state): State<AppState>, Query(q): Query<StatsQu
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ReviewItem {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub item_id: Id,
     pub kind: String,
     pub title: String,
@@ -385,29 +317,10 @@ pub struct ReviewItem {
 /// 只有一个状态字段的确认信封。与 `AckView` 的区别是语义：
 /// 这个表示"事情做完了"，那个表示"收到了"。
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct StatusView {
     pub status: String,
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/metadata/candidates",
-        params(
-        ("item_id" = String, Query),
-        ("title" = Option<String>, Query, description = "覆盖标题"),
-        ("year" = Option<i32>, Query),
-        ),
-        responses(
-            (status = 200, description = "候选列表", body = Vec<whatmedia_metadata::CandidateView>),
-            (status = 404, description = "条目不存在", body = crate::ErrorBody),
-            (status = 501, description = "未配置元数据 Provider", body = crate::ErrorBody),
-        ),
-        tag = "metadata"
-    )
-)]
 pub async fn candidates(
     State(state): State<AppState>,
     Query(q): Query<CandidatesQuery>,
@@ -434,23 +347,6 @@ pub async fn candidates(
 }
 
 /// 人工确认：直接采用指定 Provider 的指定 id。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/items/{id}/identify",
-        params(
-        ("id" = String, Path, description = "条目 id"),
-        ),
-        request_body = IdentifyRequest,
-        responses(
-            (status = 200, description = "成功", body = StatusView),
-            (status = 404, description = "条目不存在", body = crate::ErrorBody),
-            (status = 501, description = "未配置元数据 Provider", body = crate::ErrorBody),
-        ),
-        tag = "metadata"
-    )
-)]
 pub async fn identify(
     State(state): State<AppState>,
     AxumPath(id): AxumPath<Id>,
@@ -484,22 +380,6 @@ pub async fn identify(
 /// 锁定 / 解锁字段。
 ///
 /// 拒绝白名单外的字段，而不是静默忽略 —— 否则用户以为锁上了，其实没有。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/items/{id}/locks",
-        params(
-        ("id" = String, Path, description = "条目 id"),
-        ),
-        request_body = LockRequest,
-        responses(
-            (status = 200, description = "成功", body = LockResult),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "metadata"
-    )
-)]
 pub async fn set_locks(
     State(state): State<AppState>,
     AxumPath(id): AxumPath<Id>,
@@ -547,21 +427,6 @@ pub async fn set_locks(
 }
 
 /// 某条目的图片清单。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/items/{id}/images",
-        params(
-        ("id" = String, Path, description = "条目 id"),
-        ),
-        responses(
-            (status = 200, description = "成功", body = Vec<whatmedia_database::repo::ItemImage>),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "metadata"
-    )
-)]
 pub async fn item_images(State(state): State<AppState>, AxumPath(id): AxumPath<Id>) -> Response {
     let db = match state.db_or_503() {
         Ok(d) => d,
@@ -574,21 +439,6 @@ pub async fn item_images(State(state): State<AppState>, AxumPath(id): AxumPath<I
 }
 
 /// 取一张图。缓存里有就直出，没有就给占位图 —— 绝不 404。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/items/{id}/images/{kind}",
-        params(
-        ("id" = String, Path, description = "条目 id"),
-        ("kind" = String, Path, description = "poster | backdrop | ..."),
-        ),
-        responses(
-            (status = 200, description = "图片二进制；缓存缺失时给占位图，绝不 404", content_type = "image/*", body = Vec<u8>),
-        ),
-        tag = "metadata"
-    )
-)]
 pub async fn item_image(
     State(state): State<AppState>,
     AxumPath((id, kind)): AxumPath<(Id, String)>,
@@ -689,26 +539,11 @@ pub async fn item_image(
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ImageProxyQuery {
     pub url: String,
 }
 
 /// 远程图片直连代理端点，避免浏览器直接请求外网 CDN（如 TMDB image.tmdb.org）被拦截或超时。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/metadata/image_proxy",
-        params(
-            ("url" = String, Query, description = "远程图片绝对 URL"),
-        ),
-        responses(
-            (status = 200, description = "图片流", content_type = "image/*", body = Vec<u8>),
-        ),
-        tag = "metadata"
-    )
-)]
 pub async fn image_proxy(
     State(state): State<AppState>,
     Query(q): Query<ImageProxyQuery>,
@@ -789,18 +624,6 @@ fn content_type_of(path: &str) -> &'static str {
 }
 
 /// 缓存统计。用于验证 DoD 的"命中率 ≥ 90%"。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/metadata/cache/stats",
-        responses(
-            (status = 200, description = "成功", body = whatmedia_database::repo::image::CacheStats),
-            (status = 501, description = "图片缓存未启用", body = crate::ErrorBody),
-        ),
-        tag = "metadata"
-    )
-)]
 pub async fn cache_stats(State(state): State<AppState>) -> Response {
     match &state.images {
         Some(c) => match c.stats().await {
@@ -816,18 +639,6 @@ pub async fn cache_stats(State(state): State<AppState>) -> Response {
 }
 
 /// 手动触发一次缓存清理。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/metadata/cache/evict",
-        responses(
-            (status = 200, description = "清理结果", body = whatmedia_metadata::EvictReport),
-            (status = 501, description = "图片缓存未启用", body = crate::ErrorBody),
-        ),
-        tag = "metadata"
-    )
-)]
 pub async fn cache_evict(State(state): State<AppState>) -> Response {
     match &state.images {
         Some(c) => match c.evict().await {

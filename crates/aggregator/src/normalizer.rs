@@ -219,10 +219,14 @@ pub fn cluster_items(inputs: Vec<ClusterInput>) -> Vec<AggregatedVodItem> {
         }
     }
 
-    // 对每个聚合条目的线路按选集数量降序排列
+    // 对每个聚合条目的线路先按直链优先级升序（直链 m3u8/mp4 优先于 /share/ 网页），再按选集数量降序排列
     for item in &mut clustered {
-        item.routes
-            .sort_by_key(|a| std::cmp::Reverse(a.episodes.len()));
+        item.routes.sort_by_key(|a| {
+            (
+                crate::resolver::route_priority(a),
+                std::cmp::Reverse(a.episodes.len()),
+            )
+        });
     }
 
     clustered

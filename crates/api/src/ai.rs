@@ -58,7 +58,6 @@ use crate::{bad_request, error_response, unavailable, AppState};
 // 这里把它们压平成"前端真正用得上的那几个字段"。
 
 #[derive(Debug, Deserialize, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct AiChatRequest {
     /// 用户的问题。空串会被直接拒掉。
     pub message: String,
@@ -71,7 +70,6 @@ pub struct AiChatRequest {
 }
 
 #[derive(Debug, Deserialize, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct AiConfirmRequest {
     pub token: String,
     #[serde(default)]
@@ -81,7 +79,6 @@ pub struct AiConfirmRequest {
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct AiChatReply {
     pub answer: String,
     /// 路由到的 Agent：`media` / `library` / `subtitle` / `maintenance` / `recommendation`。
@@ -94,7 +91,6 @@ pub struct AiChatReply {
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct PendingActionView {
     pub id: String,
     /// 一次性令牌。**不要**把它当成身份凭证：它只证明"用户看过这份预览"。
@@ -110,7 +106,6 @@ pub struct PendingActionView {
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ToolTraceView {
     pub tool: String,
     pub ok: bool,
@@ -118,7 +113,6 @@ pub struct ToolTraceView {
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ToolSpecView {
     pub name: String,
     pub description: String,
@@ -127,7 +121,6 @@ pub struct ToolSpecView {
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ToolParamView {
     pub name: String,
     pub kind: String,
@@ -137,7 +130,6 @@ pub struct ToolParamView {
 
 /// 列表端点统一走 `{ data: [...] }`，与项目其余部分一致。
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ToolListReply {
     pub data: Vec<ToolSpecView>,
 }
@@ -211,21 +203,6 @@ fn runtime_or_503(state: &AppState) -> Result<Arc<AiRuntime>, Box<Response>> {
         .ok_or_else(|| Box::new(unavailable("AI 运行时尚未装配")))
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/ai/chat",
-        request_body = AiChatRequest,
-        responses(
-            (status = 200, description = "回答。危险工具会在 `pending` 里返回待确认工单", body = AiChatReply),
-            (status = 400, description = "问题为空", body = crate::ErrorBody),
-            (status = 403, description = "角色无权执行该操作", body = crate::ErrorBody),
-            (status = 503, description = "AI 未启用或运行时未装配", body = crate::ErrorBody),
-        ),
-        tag = "ai"
-    )
-)]
 pub async fn chat(State(state): State<AppState>, Json(body): Json<AiChatRequest>) -> Response {
     if body.message.trim().is_empty() {
         return bad_request("message 不能为空");
@@ -242,23 +219,6 @@ pub async fn chat(State(state): State<AppState>, Json(body): Json<AiChatRequest>
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/ai/confirm",
-        request_body = AiConfirmRequest,
-        responses(
-            (status = 200, description = "已执行", body = AiChatReply),
-            (status = 400, description = "令牌为空或参数被改过", body = crate::ErrorBody),
-            (status = 403, description = "令牌属于另一个用户", body = crate::ErrorBody),
-            (status = 409, description = "令牌已用过", body = crate::ErrorBody),
-            (status = 410, description = "令牌已过期", body = crate::ErrorBody),
-            (status = 503, description = "AI 未启用", body = crate::ErrorBody),
-        ),
-        tag = "ai"
-    )
-)]
 pub async fn confirm(
     State(state): State<AppState>,
     Json(body): Json<AiConfirmRequest>,
@@ -278,18 +238,6 @@ pub async fn confirm(
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/ai/tools",
-        responses(
-            (status = 200, description = "当前可用的工具。危险工具未开启时不出现在列表里", body = ToolListReply),
-            (status = 503, description = "AI 未启用", body = crate::ErrorBody),
-        ),
-        tag = "ai"
-    )
-)]
 pub async fn list_tools(State(state): State<AppState>) -> Response {
     if !state.config.ai.enabled {
         return (StatusCode::OK, Json(ToolListReply { data: vec![] })).into_response();

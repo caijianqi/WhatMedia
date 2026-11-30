@@ -49,7 +49,6 @@ impl Default for ImageCacheConfig {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct EvictReport {
     pub removed: u64,
     pub bytes_freed: u64,

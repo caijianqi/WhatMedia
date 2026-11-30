@@ -8,10 +8,8 @@ rust-version.workspace = true
 [features]
 # `openapi` 打开后才标记 `Principal` / `Role` 的 schema。
 # core 必须保持零依赖，"生成契约"这件事不能给所有下游加编译期负担。
-openapi = ["dep:utoipa", "whatmedia-core/openapi"]
 
 [dependencies]
-utoipa = { workspace = true, optional = true }
 whatmedia-core = { workspace = true }
 
 # 口令散列。argon2id 是 OWASP 目前的推荐项， resists GPU/ASIC 暴力。

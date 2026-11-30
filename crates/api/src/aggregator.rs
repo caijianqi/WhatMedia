@@ -24,7 +24,6 @@ use crate::{bad_request, error_response, internal, AppState};
 
 /// 聚合搜索查询参数
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct AggregateSearchParams {
     /// 搜索关键词
     pub q: String,
@@ -37,7 +36,6 @@ pub struct AggregateSearchParams {
 
 /// 聚合搜索响应结构 (JSON 模式)
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct AggregateSearchResponse {
     /// 本地媒体库命中条目
     pub local: whatmedia_core::Page<ItemSummary>,
@@ -64,22 +62,6 @@ pub async fn reload_aggregator_engine(
 }
 
 /// GET /api/v1/search/aggregate
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/search/aggregate",
-        params(
-            ("q" = String, Query, description = "搜索词"),
-            ("sse" = Option<bool>, Query, description = "是否走 SSE 流式输出"),
-        ),
-        responses(
-            (status = 200, description = "搜索结果", body = AggregateSearchResponse),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "media"
-    )
-)]
 pub async fn search_aggregate(
     State(state): State<AppState>,
     Current(principal): Current,
@@ -232,18 +214,6 @@ fn build_aggregate_sse_stream(
 // ─────────────────────────────────────────────────────────────
 
 /// GET /api/v1/settings/vod_sources
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/settings/vod_sources",
-        responses(
-            (status = 200, description = "采集源列表", body = Vec<whatmedia_aggregator::VodSourceConfig>),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn list_vod_sources(
     State(state): State<AppState>,
     Current(principal): Current,
@@ -264,20 +234,6 @@ pub async fn list_vod_sources(
 }
 
 /// POST /api/v1/settings/vod_sources (支持单个、批量或 MoonTV config.json 格式)
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/settings/vod_sources",
-        request_body = serde_json::Value,
-        responses(
-            (status = 200, description = "导入结果"),
-            (status = 400, description = "配置不合法", body = crate::ErrorBody),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn import_vod_sources(
     State(state): State<AppState>,
     Current(principal): Current,
@@ -317,22 +273,6 @@ pub async fn import_vod_sources(
 }
 
 /// DELETE /api/v1/settings/vod_sources/{id}
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        delete,
-        path = "/api/v1/settings/vod_sources/{id}",
-        params(
-            ("id" = String, Path, description = "采集源标识"),
-        ),
-        responses(
-            (status = 204, description = "删除成功"),
-            (status = 404, description = "采集源不存在", body = crate::ErrorBody),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn delete_vod_source(
     State(state): State<AppState>,
     Current(principal): Current,
@@ -358,22 +298,6 @@ pub async fn delete_vod_source(
 }
 
 /// PUT /api/v1/settings/vod_sources/{id}/toggle
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        put,
-        path = "/api/v1/settings/vod_sources/{id}/toggle",
-        params(
-            ("id" = String, Path, description = "采集源标识"),
-        ),
-        responses(
-            (status = 200, description = "更新后状态", body = whatmedia_aggregator::VodSourceConfig),
-            (status = 404, description = "采集源不存在", body = crate::ErrorBody),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn toggle_vod_source(
     State(state): State<AppState>,
     Current(principal): Current,
@@ -443,7 +367,6 @@ fn parse_sources_payload(payload: serde_json::Value) -> Vec<VodSourceConfig> {
 
 /// 入库请求参数
 #[derive(Debug, Deserialize, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ImportVodRequest {
     pub library_id: Option<uuid::Uuid>,
     pub item: AggregatedVodItem,
@@ -457,7 +380,6 @@ pub struct ImportVodRequest {
 
 /// 入库响应结果
 #[derive(Debug, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ImportVodResponse {
     pub item_id: uuid::Uuid,
     pub library_id: uuid::Uuid,
@@ -467,33 +389,16 @@ pub struct ImportVodResponse {
 
 /// 查询是否已入库
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CheckImportedQuery {
     pub title: String,
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CheckImportedResponse {
     pub imported: bool,
     pub item_id: Option<uuid::Uuid>,
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/aggregator/import",
-        request_body = ImportVodRequest,
-        responses(
-            (status = 200, description = "导入结果", body = ImportVodResponse),
-            (status = 400, description = "请求参数不合法", body = crate::ErrorBody),
-            (status = 403, description = "儿童模式受限", body = crate::ErrorBody),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "aggregator"
-    )
-)]
 pub async fn import_vod_to_library(
     State(state): State<AppState>,
     Current(principal): Current,
@@ -612,7 +517,8 @@ pub async fn import_vod_to_library(
     }
 
     // 确定入库的线路列表与首选默认线路
-    let target_routes: Vec<&VodRoute> = if let Some(ref selected) = payload.selected_source_ids {
+    let raw_target_routes: Vec<&VodRoute> = if let Some(ref selected) = payload.selected_source_ids
+    {
         if !selected.is_empty() {
             let filtered: Vec<&VodRoute> = item
                 .routes
@@ -631,30 +537,60 @@ pub async fn import_vod_to_library(
         item.routes.iter().collect()
     };
 
-    let default_source = payload
+    // 同一个采集源若同时下发了直链（m3u8/mp4）和 /share/ 网页线路，优先过滤掉多余的分享页线路，
+    // 避免同一源重复入库两个版本或把网页地址误设为默认线路。
+    let direct_source_ids: std::collections::HashSet<&str> = raw_target_routes
+        .iter()
+        .filter(|r| whatmedia_aggregator::route_priority(r) <= 1)
+        .map(|r| r.source_id.as_str())
+        .collect();
+
+    let filtered_routes: Vec<&VodRoute> = raw_target_routes
+        .into_iter()
+        .filter(|r| {
+            let prio = whatmedia_aggregator::route_priority(r);
+            !(prio >= 2 && direct_source_ids.contains(r.source_id.as_str()))
+        })
+        .collect();
+
+    // 对所有候选线路解析真实媒体直链（直链零开销跳过；/share/ 网页自动并发提取真实 .m3u8/.mp4）
+    let mut resolved_routes: Vec<VodRoute> = Vec::with_capacity(filtered_routes.len());
+    for route in filtered_routes {
+        let episodes = whatmedia_aggregator::resolve_route_episodes(route, 8).await;
+        if !episodes.is_empty() {
+            resolved_routes.push(VodRoute {
+                source_id: route.source_id.clone(),
+                source_name: route.source_name.clone(),
+                play_from: route.play_from.clone(),
+                episodes,
+            });
+        } else {
+            tracing::warn!(
+                source = %route.source_name,
+                title = %title,
+                "聚合线路未能解析出有效直链，已跳过入库"
+            );
+        }
+    }
+
+    // 排序：直链优先级优先，其次集数降序
+    resolved_routes.sort_by_key(|r| {
+        (
+            whatmedia_aggregator::route_priority(r),
+            std::cmp::Reverse(r.episodes.len()),
+        )
+    });
+
+    // 精确选出唯一一条默认线路（按索引定位，彻底杜绝同 source_id 两条线路同时 is_default=true）
+    let default_idx = payload
         .default_source_id
         .as_deref()
-        .filter(|s| target_routes.iter().any(|r| r.source_id == *s))
-        .unwrap_or_else(|| {
-            // 优先选择含有直链 m3u8 的可用线路，避免网页解析页成为默认线路
-            target_routes
-                .iter()
-                .find(|r| r.episodes.iter().any(|ep| ep.play_url.contains(".m3u8")))
-                .or_else(|| target_routes.first())
-                .map(|r| r.source_id.as_str())
-                .unwrap_or("")
-        });
+        .and_then(|s| resolved_routes.iter().position(|r| r.source_id == s))
+        .unwrap_or(0);
 
-    let primary_route = target_routes
-        .iter()
-        .find(|r| r.source_id == default_source)
-        .or_else(|| {
-            target_routes
-                .iter()
-                .find(|r| r.episodes.iter().any(|ep| ep.play_url.contains(".m3u8")))
-        })
-        .or_else(|| target_routes.first())
-        .copied();
+    let primary_route = resolved_routes
+        .get(default_idx)
+        .or_else(|| resolved_routes.first());
 
     // 若为剧集/动漫/综艺，同步建立 series、season、episode 体系，使详情页能选集、搜索能搜到剧名
     if is_anime || is_series || is_variety {
@@ -695,12 +631,8 @@ pub async fn import_vod_to_library(
     }
 
     // 5. 写入版本与虚拟文件
-    for (idx, route) in target_routes.iter().enumerate() {
-        let is_default = if !default_source.is_empty() {
-            route.source_id == default_source
-        } else {
-            idx == 0
-        };
+    for (idx, route) in resolved_routes.iter().enumerate() {
+        let is_default = idx == default_idx;
         let version_id = uuid::Uuid::new_v4();
         let version = whatmedia_core::MediaVersion {
             id: version_id,
@@ -784,21 +716,6 @@ pub async fn import_vod_to_library(
     .into_response()
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/aggregator/check_imported",
-        params(
-            ("title" = String, Query, description = "影视标题"),
-        ),
-        responses(
-            (status = 200, description = "检查结果", body = CheckImportedResponse),
-            (status = 503, description = "数据库未就绪", body = crate::ErrorBody),
-        ),
-        tag = "aggregator"
-    )
-)]
 pub async fn check_vod_imported(
     State(state): State<AppState>,
     Query(query): Query<CheckImportedQuery>,
@@ -838,17 +755,6 @@ pub async fn check_vod_imported(
     }
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/aggregator/hot",
-        responses(
-            (status = 200, description = "热门影视列表", body = Vec<AggregatedVodItem>),
-        ),
-        tag = "aggregator"
-    )
-)]
 pub async fn get_hot_vod_items(
     State(state): State<AppState>,
     Current(principal): Current,

@@ -133,7 +133,6 @@ fn allowed_dependencies_are_exactly_the_documented_set() {
     let allowed = [
         "whatmedia-core",
         "whatmedia-config",
-        "utoipa",
         "async-trait",
         "serde",
         "serde_json",

@@ -6,11 +6,6 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 
-[features]
-default = []
-# 打开后才编译 OpenAPI 契约导出（`whatmedia openapi`）。
-openapi = ["whatmedia-api/openapi"]
-
 [dependencies]
 whatmedia-core = { workspace = true }
 whatmedia-config = { workspace = true }

@@ -18,7 +18,6 @@
 use serde::{Deserialize, Serialize};
 use whatmedia_core::Id;
 
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Role {
@@ -100,18 +99,14 @@ fn grants(role: Role, ability: Ability) -> bool {
 /// `Principal` 只能是**服务端中间件构造出来的**。handler 拿到的永远是一个
 /// 已经解析好、已经过期检查过的结构体，不存在"忘了检查"的可能 ——
 /// 这是把鉴权做进类型的好处。
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[derive(Debug, Clone, Serialize)]
 pub struct Principal {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub user_id: Id,
     pub username: String,
     pub display_name: Option<String>,
     pub role: Role,
     /// 发起请求的设备。浏览器首次请求时可能还没有，逻辑 device-less 允许。
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub device_id: Option<Id>,
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub session_id: Id,
 }
 

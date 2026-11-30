@@ -6,10 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 
 [features]
-openapi = ["dep:utoipa", "whatmedia-core/openapi"]
 
 [dependencies]
-utoipa = { workspace = true, optional = true }
 whatmedia-core = { workspace = true }
 whatmedia-config = { workspace = true }
 # 直播的频道/节目草稿类型来自 crates/live（repo 只消费它的类型，不写解析逻辑）。

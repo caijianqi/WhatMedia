@@ -39,7 +39,6 @@ fn db(state: &AppState) -> Result<whatmedia_database::Db, Response> {
 // ─────────────────────────────────────────────────────────────
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct FavoriteListParams {
     #[serde(default = "one")]
     pub page: u32,
@@ -55,19 +54,6 @@ fn fifty() -> u32 {
 }
 
 /// 我收藏的条目。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/me/favorites",
-        params(("page" = Option<u32>, Query), ("page_size" = Option<u32>, Query)),
-        responses(
-            (status = 200, description = "收藏列表", body = FavoritePage),
-            (status = 401, description = "未认证", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn list_my_favorites(
     State(state): State<AppState>,
     Current(p): Current,
@@ -85,7 +71,6 @@ pub async fn list_my_favorites(
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct FavoritePage {
     pub total: i64,
     pub data: Vec<whatmedia_database::repo::FavoriteRow>,
@@ -96,21 +81,6 @@ pub struct FavoritePage {
 /// 用 PUT + 显式 `favorite` 布尔，而不是 POST/DELETE 两条动词：
 /// 详情页那颗心形按钮是**幂等的切换**，"设为已收藏"重复点两次结果一样，
 /// 而 POST 语义上会产生第二条记录。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        put,
-        path = "/api/v1/items/{id}/favorite",
-        params(("id" = uuid::Uuid, Path)),
-        request_body = SetFavoriteInput,
-        responses(
-            (status = 200, description = "已更新", body = FavoriteState),
-            (status = 401, description = "未认证", body = crate::ErrorBody),
-            (status = 404, description = "条目不存在", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn set_favorite(
     State(state): State<AppState>,
     Current(p): Current,
@@ -142,15 +112,12 @@ pub async fn set_favorite(
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct SetFavoriteInput {
     pub favorite: bool,
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct FavoriteState {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub item_id: Id,
     pub favorite: bool,
     /// 全站有多少人收藏了它。儿童账户也能看到 —— 这不是隐私，是"家里人都爱看"。
@@ -158,19 +125,6 @@ pub struct FavoriteState {
 }
 
 /// 这个条目的收藏状态（含我自己收没收）。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/items/{id}/favorite",
-        params(("id" = uuid::Uuid, Path)),
-        responses(
-            (status = 200, description = "收藏状态", body = FavoriteState),
-            (status = 401, description = "未认证", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn get_favorite(
     State(state): State<AppState>,
     Current(p): Current,
@@ -201,7 +155,6 @@ pub async fn get_favorite(
 // ─────────────────────────────────────────────────────────────
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct NotificationParams {
     #[serde(default = "twenty")]
     pub limit: u32,
@@ -214,7 +167,6 @@ fn twenty() -> u32 {
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct NotificationList {
     pub unread: i64,
     pub data: Vec<whatmedia_database::repo::NotificationRow>,
@@ -225,19 +177,6 @@ pub struct NotificationList {
     pub pending_approvals: i64,
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/notifications",
-        params(("limit" = Option<u32>, Query), ("unread_only" = Option<bool>, Query)),
-        responses(
-            (status = 200, description = "通知列表", body = NotificationList),
-            (status = 401, description = "未认证", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn list_notifications(
     State(state): State<AppState>,
     Current(p): Current,
@@ -275,20 +214,6 @@ pub async fn list_notifications(
     .into_response()
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/notifications/{id}/read",
-        params(("id" = uuid::Uuid, Path)),
-        responses(
-            (status = 204, description = "已标记"),
-            (status = 401, description = "未认证", body = crate::ErrorBody),
-            (status = 404, description = "不是你的通知或已读", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn read_notification(
     State(state): State<AppState>,
     Current(p): Current,
@@ -307,18 +232,6 @@ pub async fn read_notification(
 }
 
 /// 全部标为已读。返回实际更新的条数 —— 前端要显示"已清空 N 条"。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        post,
-        path = "/api/v1/notifications/read-all",
-        responses(
-            (status = 200, description = "已全部标记", body = ReadAllResult),
-            (status = 401, description = "未认证", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn read_all_notifications(
     State(state): State<AppState>,
     Current(p): Current,
@@ -335,25 +248,10 @@ pub async fn read_all_notifications(
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ReadAllResult {
     pub updated: u64,
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        delete,
-        path = "/api/v1/notifications/{id}",
-        params(("id" = uuid::Uuid, Path)),
-        responses(
-            (status = 204, description = "已删除"),
-            (status = 401, description = "未认证", body = crate::ErrorBody),
-            (status = 404, description = "不是你的通知", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn delete_notification(
     State(state): State<AppState>,
     Current(p): Current,
@@ -381,7 +279,6 @@ pub async fn delete_notification(
 /// 两者不同就说明这条被改过，界面上要显示"已改动"和一个"恢复默认"按钮。
 /// 少了 `default` 的话用户根本不知道自己改没改过。
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct SettingEntry {
     pub key: String,
     pub label: String,
@@ -403,7 +300,6 @@ pub struct SettingEntry {
 }
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct SettingsView {
     pub entries: Vec<SettingEntry>,
     /// 启动时被拒掉的覆盖项。正常情况下是空的；
@@ -414,18 +310,6 @@ pub struct SettingsView {
 /// 读全部可写设置。
 ///
 /// 用户级设置按**当前登录者**返回；管理员额外拿到 server 级那一批。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/settings",
-        responses(
-            (status = 200, description = "设置项", body = SettingsView),
-            (status = 401, description = "未认证", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn get_settings(State(state): State<AppState>, Current(p): Current) -> Response {
     use whatmedia_auth::Ability;
     use whatmedia_database::repo::{list_server_settings, list_user_settings};
@@ -510,7 +394,6 @@ fn default_for(spec: &whatmedia_config::SettingSpec) -> String {
 }
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct SetSettingInput {
     pub key: String,
     pub value: String,
@@ -521,21 +404,6 @@ pub struct SetSettingInput {
 /// **先过白名单再过校验，最后才落库。** 顺序反过来的话，
 /// 一个非法值会在"看起来写成功了"之后在启动时被拒掉 ——
 /// 那时界面已经打开不了，用户无法自己改回来。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        put,
-        path = "/api/v1/settings",
-        request_body = SetSettingInput,
-        responses(
-            (status = 200, description = "已保存", body = SettingEntry),
-            (status = 400, description = "键不在白名单内或值不合法", body = crate::ErrorBody),
-            (status = 401, description = "未认证", body = crate::ErrorBody),
-            (status = 403, description = "无权改 server 级设置", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn put_setting(
     State(state): State<AppState>,
     Current(p): Current,
@@ -601,20 +469,6 @@ pub async fn put_setting(
 }
 
 /// 恢复默认 = 删掉覆盖行。
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        delete,
-        path = "/api/v1/settings/{key}",
-        params(("key" = String, Path)),
-        responses(
-            (status = 204, description = "已恢复默认"),
-            (status = 400, description = "键不在白名单内", body = crate::ErrorBody),
-            (status = 403, description = "无权改 server 级设置", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn reset_setting(
     State(state): State<AppState>,
     Current(p): Current,
@@ -650,7 +504,6 @@ pub async fn reset_setting(
 // ─────────────────────────────────────────────────────────────
 
 #[derive(Debug, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct StorageView {
     pub libraries: Vec<whatmedia_database::repo::LibraryStorage>,
     /// 缓存目录（图片 + HLS 分片）的占用。
@@ -663,7 +516,6 @@ pub struct StorageView {
 }
 
 #[derive(Debug, Serialize, Default)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CacheUsage {
     pub bytes: i64,
     pub entries: i64,
@@ -671,18 +523,6 @@ pub struct CacheUsage {
     pub unavailable: bool,
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/system/storage",
-        responses(
-            (status = 200, description = "存储占用", body = StorageView),
-            (status = 401, description = "未认证", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn storage_stats(State(state): State<AppState>, Current(_p): Current) -> Response {
     use whatmedia_database::repo::library_storage;
     let d = match db(&state) {
@@ -757,14 +597,12 @@ fn dir_usage(dir: &std::path::Path) -> (i64, i64, bool) {
 // ─────────────────────────────────────────────────────────────
 
 #[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::IntoParams))]
 pub struct BrowseDirQuery {
     /// 目标路径，留空时列出根驱动器或根目录
     pub path: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct DirEntryView {
     /// 文件夹名称
     pub name: String,
@@ -773,7 +611,6 @@ pub struct DirEntryView {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct BrowseDirView {
     /// 当前所处路径
     pub current: String,
@@ -783,21 +620,6 @@ pub struct BrowseDirView {
     pub directories: Vec<DirEntryView>,
 }
 
-#[cfg_attr(
-    feature = "openapi",
-    utoipa::path(
-        get,
-        path = "/api/v1/system/fs-browse",
-        params(BrowseDirQuery),
-        responses(
-            (status = 200, description = "目录结构", body = BrowseDirView),
-            (status = 400, description = "路径非法或不是目录", body = crate::ErrorBody),
-            (status = 401, description = "未认证", body = crate::ErrorBody),
-            (status = 403, description = "只有管理员能浏览服务端文件系统目录", body = crate::ErrorBody),
-        ),
-        tag = "social"
-    )
-)]
 pub async fn browse_fs_dir(
     State(_state): State<AppState>,
     Current(p): Current,

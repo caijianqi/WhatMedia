@@ -107,7 +107,6 @@ pub async fn set_credits(
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CreditRow {
     pub person: String,
     pub role: String,
@@ -496,7 +495,6 @@ pub async fn finish_job(
 }
 
 #[derive(Debug, Clone, Copy, Default, serde::Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct JobStats {
     pub pending: u64,
     pub running: u64,

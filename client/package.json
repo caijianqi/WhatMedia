@@ -10,8 +10,7 @@
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "tauri": "tauri",
-    "gen:api": "node scripts/gen-api.mjs"
+    "tauri": "tauri"
   },
   "dependencies": {
     "hls.js": "^1.5.20",
@@ -26,7 +25,6 @@
     "@vitejs/plugin-vue": "^5.2.1",
     "@vue/test-utils": "^2.4.6",
     "jsdom": "^25.0.1",
-    "openapi-typescript": "^7.4.2",
     "typescript": "~5.7.2",
     "vite": "^6.0.5",
     "vitest": "^2.1.8",

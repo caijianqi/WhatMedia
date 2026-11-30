@@ -80,7 +80,6 @@ impl ScanControl {
 
 /// 进度快照。SSE 与 CLI 都消费它。
 #[derive(Debug, Clone, Default, serde::Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ScanProgress {
     pub total: u64,
     pub done: u64,

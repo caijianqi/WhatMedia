@@ -16,9 +16,7 @@ use crate::db::Db;
 
 /// 收藏列表里的一行。**带条目信息** —— 只返回 item_id 的话前端还得再拉一次详情。
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct FavoriteRow {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub item_id: Id,
     pub kind: String,
     pub title: String,
@@ -121,7 +119,6 @@ pub async fn list_favorites(
 
 /// 通知级别。只影响界面颜色。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum NotifyLevel {
     Info,
@@ -150,9 +147,7 @@ pub struct NewNotification {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct NotificationRow {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub id: Id,
     pub kind: String,
     pub level: String,
@@ -318,7 +313,6 @@ pub async fn prune_notifications(db: &Db, keep_days: i64) -> Result<u64> {
 
 /// 一条设置的当前值。**带来源**：界面要能显示"已被改动"还是"仍是默认"。
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct SettingRow {
     pub scope: String,
     pub key: String,
@@ -422,9 +416,7 @@ pub async fn delete_user_setting(db: &Db, user_id: Id, key: &str) -> Result<bool
 /// 而这只是设置页的一张卡片 —— 同时 `media_file` 里已经有准确的
 /// `size_bytes`，扫盘是重复劳动且更慢。
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct LibraryStorage {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub id: Id,
     pub name: String,
     pub kind: String,

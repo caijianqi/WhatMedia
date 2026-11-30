@@ -6,10 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 
 [features]
-openapi = ["dep:utoipa", "whatmedia-core/openapi"]
 
 [dependencies]
-utoipa = { workspace = true, optional = true }
 whatmedia-core = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

@@ -198,13 +198,9 @@ pub async fn reap_idle_playback_sessions(db: &Db, idle_secs: i64) -> Result<usiz
 
 /// 续播点视图。"继续观看"页面只需要这些字段。
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ResumePoint {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub session_id: Id,
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub item_id: Id,
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub file_id: Id,
     pub title: String,
     /// 条目类型。海报卡片要按它决定跳详情页还是剧集页 ——
@@ -604,13 +600,9 @@ impl JobRow {
 
 /// 流式输出的输出目录与生命周期状态。
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct StreamSession {
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub job_id: Id,
-    #[cfg_attr(feature = "openapi", schema(value_type = uuid::Uuid))]
     pub file_id: Id,
-    #[cfg_attr(feature = "openapi", schema(value_type = Option<uuid::Uuid>))]
     pub session_id: Option<Id>,
     pub kind: String,
     pub strategy: String,
