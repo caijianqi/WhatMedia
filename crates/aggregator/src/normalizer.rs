@@ -94,6 +94,56 @@ pub fn string_similarity(a: &str, b: &str) -> f64 {
     1.0 - (dist as f64 / max_len as f64)
 }
 
+/// 清洗 MacCMS 简介中的残余 HTML 标签（如 `<p>`、`<br>`）、常见实体（如 `&nbsp;`）与连续空白。
+pub fn clean_html_text(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut in_tag = false;
+    for ch in raw.chars() {
+        match ch {
+            '<' => {
+                in_tag = true;
+                out.push(' ');
+            }
+            '>' if in_tag => {
+                in_tag = false;
+            }
+            _ if !in_tag => out.push(ch),
+            _ => {}
+        }
+    }
+
+    let decoded = out
+        .replace("&nbsp;", " ")
+        .replace("&NBSP;", " ")
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
+        .replace("&mdash;", "—")
+        .replace("&hellip;", "…");
+
+    let mut collapsed = String::with_capacity(decoded.len());
+    let mut prev_space = true;
+    for ch in decoded.chars() {
+        if ch.is_whitespace() || ch == '\u{00a0}' || ch == '\u{3000}' {
+            if !prev_space {
+                collapsed.push(' ');
+                prev_space = true;
+            }
+        } else {
+            collapsed.push(ch);
+            prev_space = false;
+        }
+    }
+    collapsed.trim().to_string()
+}
+
+fn clean_opt_html(raw: Option<String>) -> Option<String> {
+    raw.map(|s| clean_html_text(&s)).filter(|s| !s.is_empty())
+}
+
 /// 聚类分组结果结构体
 pub struct ClusterInput {
     pub source_id: String,
@@ -160,7 +210,7 @@ pub fn cluster_items(inputs: Vec<ClusterInput>) -> Vec<AggregatedVodItem> {
                 remark: input.item.vod_remarks,
                 actor: input.item.vod_actor,
                 director: input.item.vod_director,
-                content: input.item.vod_content,
+                content: clean_opt_html(input.item.vod_content),
                 routes: parsed_routes,
             };
             let new_idx = clustered.len();
@@ -187,7 +237,7 @@ fn merge_into_cluster(target: &mut AggregatedVodItem, new_routes: Vec<VodRoute>,
         target.remark = raw.vod_remarks;
     }
     if target.content.is_none() || target.content.as_deref() == Some("") {
-        target.content = raw.vod_content;
+        target.content = clean_opt_html(raw.vod_content);
     }
     if target.actor.is_none() || target.actor.as_deref() == Some("") {
         target.actor = raw.vod_actor;

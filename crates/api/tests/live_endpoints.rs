@@ -420,12 +420,10 @@ http://example.com/live/cctv1.m3u8
     assert_eq!(r.status, StatusCode::OK);
     let view = r.json();
     assert_eq!(view["direct"], true, "HTTP/M3U8 直播流必须走直出通道");
-    assert!(
-        view["playlist_url"]
-            .as_str()
-            .unwrap()
-            .starts_with("/api/v1/live/proxy?url="),
-        "必须返回轻量内存代理地址"
+    assert_eq!(
+        view["playlist_url"].as_str().unwrap(),
+        "http://example.com/live/cctv1.m3u8",
+        "必须直接返回原始上游直播地址，不经服务器代理"
     );
 }
 
@@ -488,7 +486,6 @@ async fn live_endpoints_are_in_the_openapi_contract() {
         "/api/v1/live/channels",
         "/api/v1/live/channels/{id}/play",
         "/api/v1/live/channels/{id}/stop",
-        "/api/v1/live/proxy",
     ] {
         assert!(json.contains(&format!("\"{p}\"")), "契约里缺少 {p}");
     }

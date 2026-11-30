@@ -4,6 +4,7 @@ import Hls from 'hls.js'
 import type { AggregatedVodItem, VodEpisode, VodRoute } from '../api/client'
 import * as api from '../api/client'
 import { toast } from '../stores/toast'
+import { cleanOverviewText } from '../lib/text'
 
 const props = defineProps<{
   open: boolean
@@ -100,17 +101,7 @@ async function playEpisodeTest(ep: VodEpisode): Promise<void> {
     hlsInstance = null
   }
 
-  let streamUrl = ep.play_url
-  if (
-    (streamUrl.startsWith('http://') || streamUrl.startsWith('https://')) &&
-    !streamUrl.includes('/proxy/vod_stream') &&
-    !streamUrl.includes('/live/proxy')
-  ) {
-    streamUrl = api.getVodStreamProxyUrl(
-      streamUrl,
-      props.item?.routes[activeRouteIndex.value]?.source_id,
-    )
-  }
+  const streamUrl = ep.play_url
 
   if (
     Hls.isSupported() &&
@@ -125,7 +116,7 @@ async function playEpisodeTest(ep: VodEpisode): Promise<void> {
     hls.attachMedia(video)
     hls.on(Hls.Events.ERROR, (_, data) => {
       if (data.fatal) {
-        testError.value = '该分集直连加载受阻，建议切换上方其他可用线路试播'
+        testError.value = '该分集直连试播受阻（可能受浏览器跨域限制），请切换其他线路或点击“全屏播放”走原生播放器'
       }
     })
     hlsInstance = hls
@@ -295,8 +286,8 @@ function close(): void {
             </p>
           </div>
 
-          <p v-if="item.content" class="vod-content">
-            {{ item.content }}
+          <p v-if="cleanOverviewText(item.content)" class="vod-content">
+            {{ cleanOverviewText(item.content) }}
           </p>
 
           <!-- 线路入库操作栏：可单选当前线路入库，或多线路入库 -->

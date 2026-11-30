@@ -927,11 +927,6 @@ export function toggleVodSource(id: string): Promise<VodSourceConfig> {
   return put<VodSourceConfig>(`/settings/vod_sources/${id}/toggle`, {})
 }
 
-/** 获取代理播放 URL */
-export function getVodStreamProxyUrl(rawUrl: string, sourceId?: string): string {
-  return `${getBaseUrl()}/proxy/vod_stream?url=${encodeURIComponent(rawUrl)}${sourceId ? `&source=${encodeURIComponent(sourceId)}` : ''}`
-}
-
 export interface ImportVodResponse {
   item_id: string
   library_id: string

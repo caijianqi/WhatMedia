@@ -1226,10 +1226,6 @@ fn guarded_routes(state: AppState) -> Router {
         .route("/api/v1/live/channels", get(live::list_channels))
         .route("/api/v1/live/channels/{id}/play", post(live::play_channel))
         .route("/api/v1/live/channels/{id}/stop", post(live::stop_channel))
-        .route(
-            "/api/v1/live/proxy",
-            get(live::proxy_stream).options(live::live_proxy_options),
-        )
         // ── 收藏 ──────────────────────────────────────────────
         .route("/api/v1/me/favorites", get(social::list_my_favorites))
         .route("/api/v1/items/{id}/favorite", get(social::get_favorite))
@@ -1255,14 +1251,10 @@ fn guarded_routes(state: AppState) -> Router {
         // ── 存储统计与文件系统浏览 ────────────────────────────
         .route("/api/v1/system/storage", get(social::storage_stats))
         .route("/api/v1/system/fs-browse", get(social::browse_fs_dir))
-        // ── 多源聚合搜索与流代理 (Phase 2) ───────────────────
+        // ── 多源聚合搜索 (Phase 2) ───────────────────────────
         .route(
             "/api/v1/search/aggregate",
             get(aggregator::search_aggregate),
-        )
-        .route(
-            "/api/v1/proxy/vod_stream",
-            get(aggregator::proxy_vod_stream).options(aggregator::vod_stream_options),
         )
         .route(
             "/api/v1/settings/vod_sources",

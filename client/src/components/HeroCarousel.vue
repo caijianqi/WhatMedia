@@ -11,6 +11,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { resolveMediaUrl } from '../api/client'
+import { cleanOverviewText } from '../lib/text'
 
 export interface HeroSlide {
   id: string
@@ -136,7 +137,7 @@ onBeforeUnmount(() => {
       </div>
 
       <p class="hero-desc">
-        {{ current.overview || '从海量家庭影视中，轻松找到下一部值得观看的作品。用一个清晰、安静的界面，享受属于自己的家庭影院。' }}
+        {{ cleanOverviewText(current.overview) || '从海量家庭影视中，轻松找到下一部值得观看的作品。用一个清晰、安静的界面，享受属于自己的家庭影院。' }}
       </p>
 
       <div class="actions">

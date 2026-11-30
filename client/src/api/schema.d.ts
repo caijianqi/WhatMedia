@@ -52,6 +52,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/aggregator/resolve_share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/aggregator/resolve_share
+         *     从 `/share/<hash>` 或 `.html` 分享页中提取真实 `.m3u8` / `.mp4` 直链地址（不代理视频流）
+         */
+        post: operations["resolve_share_url"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/chat": {
         parameters: {
             query?: never;
@@ -630,27 +650,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/live/proxy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * `GET /api/v1/live/proxy` —— 纯内存直播流式透传代理端点。
-         * @description 1. M3U8 播放列表：解析并重写内部各分片为代理路由，消除跨域与混合内容阻断；
-         *     2. TS / 媒体流分片：纯内存 bytes_stream 透传，0 磁盘写入，0 ffmpeg 进程。
-         */
-        get: operations["proxy_stream"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/live/sources": {
         parameters: {
             query?: never;
@@ -1044,23 +1043,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_streams"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/proxy/vod_stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** GET /api/v1/proxy/vod_stream */
-        get: operations["proxy_vod_stream"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2142,6 +2124,15 @@ export interface components {
             code: string;
             message: string;
         };
+        /** @description 分享页直链提取请求 */
+        ResolveShareRequest: {
+            url: string;
+        };
+        /** @description 分享页直链提取结果（仅提取真实流 URL 供客户端直连，不中转任何视频流量） */
+        ResolveShareResponse: {
+            cached: boolean;
+            stream_url: string;
+        };
         /** @description 续播点视图。"继续观看"页面只需要这些字段。 */
         ResumePoint: {
             /** Format: int64 */
@@ -2593,6 +2584,57 @@ export interface operations {
             };
             /** @description 数据库未就绪 */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    resolve_share_url: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveShareRequest"];
+            };
+        };
+        responses: {
+            /** @description 提取到的真实直连视频地址 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResolveShareResponse"];
+                };
+            };
+            /** @description URL 非法 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 儿童模式受限 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 未能提取到有效直连流 */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4013,47 +4055,6 @@ export interface operations {
             };
         };
     };
-    proxy_stream: {
-        parameters: {
-            query: {
-                /** @description 目标上游流地址 */
-                url: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 流式数据或重写后的播放列表 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": number[];
-                };
-            };
-            /** @description URL 非法 */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description 上游请求失败 */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
     list_sources: {
         parameters: {
             query?: never;
@@ -4928,47 +4929,6 @@ export interface operations {
             };
             /** @description 数据库未就绪 */
             503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    proxy_vod_stream: {
-        parameters: {
-            query: {
-                /** @description 目标 M3U8 或切片 URL */
-                url: string;
-                /** @description 源标识 */
-                source?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 重写或代理后的流数据 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description 非法 URL */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description 上游请求失败 */
-            502: {
                 headers: {
                     [name: string]: unknown;
                 };

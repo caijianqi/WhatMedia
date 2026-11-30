@@ -15,7 +15,6 @@ vi.mock('../api/client', async (importOriginal) => {
     searchAggregate: vi.fn(),
     checkVodImported: vi.fn(),
     importVodItem: vi.fn(),
-    getVodStreamProxyUrl: vi.fn((url: string) => `/proxy?url=${url}`),
   }
 })
 

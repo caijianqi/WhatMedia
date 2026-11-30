@@ -266,7 +266,7 @@ export const usePlayerStore = defineStore('player', () => {
     if (!raw) return null
     const signedRaw = await signed(raw)
     const url = api.resolveMediaUrl(signedRaw)
-    if (view.hls_url || raw.includes('.m3u8') || raw.includes('/vod_stream')) return { kind: 'hls', url }
+    if (view.hls_url || raw.includes('.m3u8')) return { kind: 'hls', url }
     return { kind: 'progressive', url }
   }
 
@@ -373,7 +373,6 @@ export const usePlayerStore = defineStore('player', () => {
       itemId?: string
       fileId?: string
       backend?: PlayerBackend
-      retriedProxy?: boolean
     } = {},
   ): Promise<void> {
     const seq = ++openSeq
@@ -387,7 +386,7 @@ export const usePlayerStore = defineStore('player', () => {
       if (seq !== openSeq) return
 
       // 若属于已入库的条目，创建会话以支持继续观看
-      if (opts.itemId && !opts.retriedProxy) {
+      if (opts.itemId) {
         try {
           const view = await api.createSession({
             item_id: opts.itemId,
@@ -402,16 +401,6 @@ export const usePlayerStore = defineStore('player', () => {
         } catch {
           // 容错：会话创建失败不阻断在线流播放
         }
-      }
-
-      let finalStreamUrl = streamUrl
-      if (
-        backend === 'web' &&
-        (streamUrl.startsWith('http://') || streamUrl.startsWith('https://')) &&
-        !streamUrl.includes('/proxy/vod_stream') &&
-        !streamUrl.includes('/live/proxy')
-      ) {
-        finalStreamUrl = api.getVodStreamProxyUrl(streamUrl)
       }
 
       const p = createPlayer({ backend })
@@ -433,17 +422,6 @@ export const usePlayerStore = defineStore('player', () => {
           recovery.recordPosition(e.position, e.duration)
           recovery.markHealthy()
         } else if (e.type === 'error') {
-          if (
-            !opts.retriedProxy &&
-            (streamUrl.startsWith('http://') || streamUrl.startsWith('https://')) &&
-            !finalStreamUrl.includes('/proxy/vod_stream') &&
-            !finalStreamUrl.includes('/live/proxy')
-          ) {
-            console.warn('[whatmedia] 直连第三方在线流受阻，自动切换至服务端防盗链解密代理重试')
-            const proxied = api.getVodStreamProxyUrl(streamUrl)
-            void openVodUrl(target, proxied, { ...opts, retriedProxy: true })
-            return
-          }
           onPlayerError(e.error.code, e.error.message)
         }
       })
@@ -456,7 +434,8 @@ export const usePlayerStore = defineStore('player', () => {
         })
       }
 
-      const source: PlaybackSource = { kind: 'hls', url: finalStreamUrl }
+      // 全网聚合流一律客户端直连上游地址，不经服务端代理中转
+      const source: PlaybackSource = { kind: 'hls', url: streamUrl }
       lastSource = source
       lastLoadOptions = {
         startAt: (opts.startMs ?? 0) / 1000,

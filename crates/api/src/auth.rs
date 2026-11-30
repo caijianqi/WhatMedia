@@ -63,14 +63,6 @@ fn is_public(path: &str) -> bool {
     if path.starts_with("/api/v1/metadata/image_proxy") {
         return true;
     }
-    // 直播纯内存代理端点放行：前端原生流播放器拉取分片时不携带 Authorization 头
-    if path.starts_with("/api/v1/live/proxy") {
-        return true;
-    }
-    // 影视聚合在线流代理端点放行：前端原生流播放器拉取分片时不携带 Authorization 头
-    if path.starts_with("/api/v1/proxy/vod_stream") {
-        return true;
-    }
     // HLS 转码流切片端点放行：前端原生播放器与 HLS 分片拉取时不携带 Authorization 头
     if path.starts_with("/api/v1/hls/") {
         return true;

@@ -15,6 +15,7 @@ import { toast } from '../stores/toast'
 import * as api from '../api/client'
 import type { CreditsView, DecideView, ItemDetail, SeriesRef } from '../api/client'
 import { hdrLabel, isHdr } from '../lib/hdr'
+import { cleanOverviewText } from '../lib/text'
 
 const route = useRoute()
 const router = useRouter()
@@ -231,9 +232,9 @@ const displaySubtitle = computed(() => {
 })
 
 const displayOverview = computed(() => {
-  const o = detail.value?.overview?.trim()
+  const o = cleanOverviewText(detail.value?.overview)
   if (o) return o
-  const so = series.value?.overview?.trim()
+  const so = cleanOverviewText(series.value?.overview)
   if (so) return so
   return ''
 })

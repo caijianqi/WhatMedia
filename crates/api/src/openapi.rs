@@ -115,7 +115,6 @@ use crate::{
         crate::live::list_channels,
         crate::live::play_channel,
         crate::live::stop_channel,
-        crate::live::proxy_stream,
         // auth
         crate::auth::bootstrap,
         crate::auth::login,
@@ -146,7 +145,6 @@ use crate::{
         crate::social::browse_fs_dir,
         // aggregator
         crate::aggregator::search_aggregate,
-        crate::aggregator::proxy_vod_stream,
         crate::aggregator::list_vod_sources,
         crate::aggregator::import_vod_sources,
         crate::aggregator::delete_vod_source,

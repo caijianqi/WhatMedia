@@ -71,15 +71,7 @@ async fn aggregator_settings_and_search_endpoints() {
     assert_eq!(search_res["local"]["data"].as_array().unwrap().len(), 0);
     assert_eq!(search_res["remote"].as_array().unwrap().len(), 0);
 
-    // 6. 流媒体代理非法 URL 校验
-    let res = send(
-        &state,
-        get_authed(&token, "/api/v1/proxy/vod_stream?url=not_a_valid_url"),
-    )
-    .await;
-    assert_eq!(res.status, StatusCode::BAD_REQUEST);
-
-    // 7. 删除采集源
+    // 6. 删除采集源
     let res = send(
         &state,
         delete_authed(&token, "/api/v1/settings/vod_sources/lz_source"),
@@ -126,20 +118,7 @@ async fn child_and_member_role_permissions_for_vod() {
     .await;
     assert_eq!(res.status, StatusCode::FORBIDDEN);
 
-    // 2. 儿童拉取三方在线流被严格拦截 (403 CHILD_RESTRICTED)
-    let res = send(
-        &state,
-        get_authed(
-            &child_tok,
-            "/api/v1/proxy/vod_stream?url=https://example.com/stream.m3u8",
-        ),
-    )
-    .await;
-    assert_eq!(res.status, StatusCode::FORBIDDEN);
-    let err_json = res.json();
-    assert_eq!(err_json["error"]["code"], "CHILD_RESTRICTED");
-
-    // 3. 儿童进行聚合搜索时，三方 remote 结果强制屏蔽置空
+    // 2. 儿童进行聚合搜索时，三方 remote 结果强制屏蔽置空
     let res = send(
         &state,
         get_authed(&child_tok, "/api/v1/search/aggregate?q=星际穿越"),

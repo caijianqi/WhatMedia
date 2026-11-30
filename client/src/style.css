@@ -586,6 +586,11 @@ a {
   color: #d1d9e9;
   max-width: 415px;
   margin: 17px 0 22px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 .actions {
   display: flex;

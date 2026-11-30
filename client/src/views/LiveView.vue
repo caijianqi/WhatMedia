@@ -662,31 +662,6 @@ async function playChannel(ch: AggregatedChannel, routeIndex = 0): Promise<void>
 
       unsubNativeEvent = mp.on((e) => {
         if (seq !== playSeq || e.type !== 'error') return
-        if (retryCount.value < 1 && isDirectStream.value) {
-          retryCount.value++
-          streamNotice.value = `直连信号受阻，正在尝试服务端代理拉流…`
-          void api
-            .playLiveChannel(route.channelId)
-            .then((fallbackResp) => {
-              if (seq !== playSeq || !nativePlayer.value) return
-              const fbUrl = resolveMediaUrl(fallbackResp.playlist_url)
-              isDirectStream.value = false
-              void nativePlayer.value.load({ kind: 'hls', url: fbUrl }, { autoplay: true })
-            })
-            .catch(() => {
-              if (seq !== playSeq) return
-              if (currentChannel.value && activeRouteIndex.value + 1 < currentChannel.value.routes.length) {
-                const nextIdx = activeRouteIndex.value + 1
-                const nextRoute = currentChannel.value.routes[nextIdx]
-                streamNotice.value = `线路 ${activeRouteIndex.value + 1} 信号受阻，已自动秒切至线路 ${nextRoute.routeIndex}…`
-                void playChannel(currentChannel.value, nextIdx)
-              } else {
-                streamFailed.value = true
-                error.value = e.error.message || '当前频道所有备用线路均无法连接，建议切换频道或刷新订阅'
-              }
-            })
-          return
-        }
         if (currentChannel.value && activeRouteIndex.value + 1 < currentChannel.value.routes.length) {
           const nextIdx = activeRouteIndex.value + 1
           const nextRoute = currentChannel.value.routes[nextIdx]
@@ -749,12 +724,7 @@ async function playChannel(ch: AggregatedChannel, routeIndex = 0): Promise<void>
               } else if (!isUpstreamDead && retryCount.value < 1) {
                 retryCount.value++
                 streamNotice.value = `正在尝试重新连接线路 ${activeRouteIndex.value + 1}…`
-                // 若原生端直连失败（例如被特定上游拦截），尝试退回服务端代理拉流一次自愈
-                if (isNative && rawDirectUrl && playUrl !== proxyUrl) {
-                  h.loadSource(proxyUrl)
-                } else {
-                  h.startLoad()
-                }
+                h.startLoad()
               } else {
                 streamFailed.value = true
                 error.value = '当前频道所有备用线路均无法连接，建议切换频道或刷新订阅'
